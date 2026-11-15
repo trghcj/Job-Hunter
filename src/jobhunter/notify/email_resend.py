@@ -67,6 +67,11 @@ def _fit_label(job: DigestJob) -> str | None:
     return f"{job.level.capitalize()} fit" if job.level and job.reason else None
 
 
+def _ai_label(job: DigestJob) -> str | None:
+    """"Gemini 4/5" for jobs Gemini reviewed (its reason is the one shown)."""
+    return f"Gemini {job.ai_fit}/5" if job.ai_fit and _fit_label(job) else None
+
+
 def _fit_html(job: DigestJob) -> str:
     label = _fit_label(job)
     if not label:
@@ -75,7 +80,15 @@ def _fit_html(job: DigestJob) -> str:
     return (f'<div style="font-size:13px;color:#111827;margin-top:4px">'
             f'<span style="background:{bg};color:{fg};font-weight:700;border-radius:999px;'
             f'padding:1px 8px;font-size:12px">{html.escape(label)}</span> '
-            f"{html.escape(job.reason)}</div>")
+            f"{_ai_html(job)}{html.escape(job.reason)}</div>")
+
+
+def _ai_html(job: DigestJob) -> str:
+    ai = _ai_label(job)
+    if not ai:
+        return ""
+    return ('<span style="border:1px solid #E09F3E;color:#8F5A12;font-weight:700;border-radius:999px;'
+            f'padding:1px 8px;font-size:12px">✦ {html.escape(ai)}</span> ')
 
 
 ActionLinks = Callable[[int], dict[str, str]]  # job id -> {"save"|"applied"|"not_interested": url}
@@ -114,7 +127,8 @@ def _job_html(job: DigestJob, now: datetime, urls: dict[str, str] | None = None)
 def _job_text(job: DigestJob, now: datetime, urls: dict[str, str] | None = None) -> str:
     lines = [f"{job.title} — {job.company}", "  " + " · ".join(_details(job, now))]
     if label := _fit_label(job):
-        lines.append(f"  {label} · {job.reason}")
+        ai = _ai_label(job)
+        lines.append(f"  {label} · {ai + ' · ' if ai else ''}{job.reason}")
     if url := _safe_url(job.url):
         lines.append(f"  {url}")
     for key, label in LINK_LABELS:

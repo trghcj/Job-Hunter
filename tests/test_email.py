@@ -181,3 +181,15 @@ def test_digest_email_shows_reason_not_raw_score():
 def test_digest_email_without_profile_unchanged():
     _, html, text = build_digest([digest_job()], NOW)
     assert "score 0.90" in html and "fit ·" not in text
+
+
+
+# --- jobs Gemini reviewed are labeled -------------------------------------------------
+
+def test_gemini_reviewed_job_is_tagged():
+    reviewed = digest_job(1, level="strong", reason="Fits your Python", ai_fit=4)
+    plain = digest_job(2, level="good", reason="Matches SQL")
+    _, html_body, text = build_digest([reviewed, plain], NOW)
+    assert html_body.count("Gemini 4/5") == 1 and "✦" in html_body
+    assert "Strong fit · Gemini 4/5 · Fits your Python" in text
+    assert "Good fit · Matches SQL" in text

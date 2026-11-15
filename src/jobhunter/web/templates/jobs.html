@@ -17,7 +17,7 @@
 
 {% if tab == "matches" and has_profile %}
 <nav class="chips" aria-label="Filter by fit">
-  {% for value, label in ((None, "All"), ("strong", "Strong fit"), ("good", "Good fit & up")) %}
+  {% for value, label in ((None, "All"), ("strong", "Strong fit"), ("good", "Good fit & up"), ("ai", "✦ AI picks")) %}
   <a href="/?tab=matches{% if value %}&amp;fit={{ value }}{% endif %}"{% if fit == value %} aria-current="true"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>
@@ -30,7 +30,10 @@
 {% if not cards %}
 <div class="card empty">
   <img src="/static/logo.svg" alt="" width="56" height="56">
-  {% if tab == "matches" and fit %}
+  {% if tab == "matches" and fit == "ai" %}
+  <h2>No AI picks yet</h2>
+  <p>Gemini reviews your 10 best new jobs in each daily run when <b>Let Gemini review my top 10 jobs each day</b> is ticked on <a href="/settings#profile">Settings</a>. <a href="/?tab=matches">Show all matches</a></p>
+  {% elif tab == "matches" and fit %}
   <h2>No {{ fit }} fits right now</h2>
   <p>New jobs arrive with each daily run. <a href="/?tab=matches">Show all matches</a></p>
   {% elif tab == "matches" %}
@@ -66,6 +69,7 @@
     <span style="width: {{ [pct, 100]|min }}%"></span>
   </div>
   <p class="fit"><span class="badge fit-{{ c.level }}">{{ c.level|capitalize }} fit</span>
+    {% if c.ai_fit %}<span class="badge ai" title="Gemini rated this job {{ c.ai_fit }} out of 5; the reason below is Gemini's">✦ Gemini {{ c.ai_fit }}/5</span>{% endif %}
     <span class="pct">{{ pct }}% match</span> · {{ c.reason }}</p>
   {% endif %}
   <div class="actions">

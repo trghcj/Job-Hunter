@@ -65,6 +65,7 @@ class DigestJob:
     score: float
     reason: str | None = None  # why it fits (None until the user has a profile)
     level: str | None = None  # strong / good / weak
+    ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
 
 
 @dataclass
@@ -364,7 +365,7 @@ def select_digest(
     cutoff = now - timedelta(days=max_age_days)
     has_profile = load_profile(session, user_id) is not None
     stmt = (
-        select(Job, JobScore.final_score, JobScore.fit_reason)
+        select(Job, JobScore.final_score, JobScore.fit_reason, JobScore.llm_fit)
         .join(JobScore, and_(JobScore.job_id == Job.id, JobScore.user_id == user_id))
         .outerjoin(JobStatus, status_join(user_id))
         .where(
@@ -386,8 +387,9 @@ def select_digest(
             source=job.source, score=score or 0.0,
             reason=reason if has_profile else None,
             level=level_of(score or 0.0) if has_profile else None,
+            ai_fit=ai_fit if has_profile else None,
         )
-        for job, score, reason in session.execute(stmt)
+        for job, score, reason, ai_fit in session.execute(stmt)
     ]
 
 
