@@ -229,3 +229,54 @@ def test_ashby_skips_unlisted_and_far_away_jobs():
     jobs = list(adapter.fetch(Search(titles=["Backend Engineer"])))
     assert [j.url for j in jobs] == ["u1"]
     assert jobs[0].location_text == "Bengaluru (Hybrid)"
+
+
+# --- a site that answers with a web page (maintenance, blocked) instead of job data --------
+
+PAGE = httpx.Response(200, text="<html><body>Down for maintenance</body></html>",
+                      headers={"content-type": "text/html"})
+LEVER_OK = [{"id": "1", "text": "Backend Engineer", "hostedUrl": "https://x/1",
+             "categories": {"location": "Pune"}, "createdAt": 1790573982021}]
+
+
+def test_web_pages_in_a_row_stop_the_source_early():
+    calls: list[str] = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        return PAGE
+
+    companies = [Company(f"C{i}", "lever", f"c{i}") for i in range(6)]
+    with pytest.raises(BoardError) as err:
+        list(LeverAdapter(companies, client(handler), delay=0).fetch(
+            Search(titles=["Backend Engineer"])))
+    assert len(calls) == 3  # the other three sites were not asked
+    message = str(err.value)
+    assert "web page instead of job data" in message and "3 sites in a row" in message
+    assert "maintenance" in message and "JSONDecodeError" not in message
+
+
+def test_a_working_site_resets_the_web_page_count():
+    order = iter([PAGE, PAGE, httpx.Response(200, json=LEVER_OK), PAGE, PAGE,
+                  httpx.Response(200, json=LEVER_OK)])
+    companies = [Company(f"C{i}", "lever", f"c{i}") for i in range(6)]
+    adapter = LeverAdapter(companies, client(lambda r: next(order)), delay=0)
+    with pytest.raises(BoardError, match="4 of 6") as err:
+        list(adapter.fetch(Search(titles=["Backend Engineer"])))
+    assert "(web page instead of job data)" in str(err.value)
+
+
+def test_workday_web_pages_stop_early():
+    from jobhunter.sources.workday import WorkdayAdapter
+
+    calls: list[str] = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return PAGE
+
+    companies = [Company(f"W{i}", "workday", f"t{i}.wd5/External") for i in range(5)]
+    with pytest.raises(BoardError, match="3 sites in a row"):
+        list(WorkdayAdapter(companies, client(handler), delay=0).fetch(
+            Search(titles=["Backend Engineer"])))
+    assert len(calls) == 3
