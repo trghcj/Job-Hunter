@@ -243,3 +243,26 @@ def test_fit_meter_on_cards(client, jobs):
     assert 'class="card job fit-strong"' in page
     assert 'style="width: 82%"' in page and "82% match" in page
     assert page.count('class="meter') == 1  # no meter without a fit level
+
+
+
+# ---- Gemini's picks
+
+def test_gemini_tag_and_ai_chip(client, jobs, monkeypatch):
+    monkeypatch.setattr(FakeStore, "profile", replace(FakeStore.profile, text="Python"))
+    jobs.cards["matches"] = [replace(card(1), level="strong", reason="Fits", score=0.8,
+                                     ai_fit=4),
+                             replace(card(2), level="good", reason="Ok", score=0.6)]
+    sign_in(client)
+    page = client.get("/").text
+    assert page.count('class="badge ai"') == 1 and "Gemini 4/5" in page
+    assert 'href="/?tab=matches&amp;fit=ai"' in page and "AI picks" in page
+    client.get("/?fit=ai")
+    assert jobs.fits[-1] == "ai"
+
+
+def test_ai_picks_empty_state(client, jobs):
+    jobs.cards["matches"] = []
+    sign_in(client)
+    page = client.get("/?fit=ai").text
+    assert "No AI picks yet" in page and "Let Gemini review" in page

@@ -249,3 +249,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .actions { gap: 8px 12px; }
   .card { padding: 16px; }
 }
+
+/* Jobs Gemini reviewed */
+.badge.ai { background: transparent; border: 1px solid var(--accent); color: var(--link);
+  margin-left: 0; margin-right: 6px; text-transform: none; }

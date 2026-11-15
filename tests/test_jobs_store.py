@@ -165,3 +165,20 @@ def test_new_today_counts_matches_first_seen_today(db_session):
     assert s.new_today(a) == 2
     s.set_status(a, ids["A"], "hidden")  # hidden jobs are not news
     assert s.new_today(a) == 1
+
+
+
+def test_ai_picks_filter_and_rating_on_cards(db_session):
+    from sqlalchemy import update
+
+    from jobhunter.db import JobScore
+
+    a = user(db_session, 1)
+    ids = _scored(db_session, a, {"A": (0.8, "x"), "B": (0.6, "x"), "C": (0.3, "x")})
+    db_session.execute(update(JobScore).where(JobScore.user_id == a,
+                                              JobScore.job_id == ids["B"]).values(llm_fit=4))
+    db_session.commit()
+    s = store(db_session)
+    picks = s.list(a, "matches", fit="ai")
+    assert [c.company for c in picks] == ["B"] and picks[0].ai_fit == 4
+    assert {c.company: c.ai_fit for c in s.list(a, "matches")}["A"] is None

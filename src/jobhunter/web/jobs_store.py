@@ -34,9 +34,11 @@ class JobCard:
     level: str | None = None  # strong / good / weak, once the user has a profile
     reason: str | None = None  # why it fits
     status_at: datetime | None = None  # when the user saved / applied / hid it
+    ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
 
 
-FIT_FILTERS = ("strong", "good")  # Matches can show only jobs at this level or better
+# Matches can show only jobs at a level or better, or only the ones Gemini reviewed.
+FIT_FILTERS = ("strong", "good", "ai")
 
 
 class JobsView(Protocol):
@@ -48,15 +50,15 @@ class JobsView(Protocol):
 
 
 def _card(job: Job, status: str | None, score: float | None, reason: str | None,
-          status_at: datetime | None) -> JobCard:
+          status_at: datetime | None, ai_fit: int | None) -> JobCard:
     level = level_of(score) if reason and score is not None else None
     return JobCard(job.id, job.title, job.company, job.location_text, job.work_mode or "unknown",
                    job.source, job.posted_at, job.url, status or "new", score, level, reason,
-                   status_at)
+                   status_at, ai_fit)
 
 
 COLUMNS = (Job, JobStatus.status, JobScore.final_score, JobScore.fit_reason,
-           JobStatus.updated_at)
+           JobStatus.updated_at, JobScore.llm_fit)
 
 
 def _tab_query(session: Session, user_id: int, tab: str, fit: str | None = None) -> Select:
@@ -79,7 +81,9 @@ def _tab_query(session: Session, user_id: int, tab: str, fit: str | None = None)
                        JobStatus.status.not_in(("hidden", "applied"))))
             .order_by(JobScore.final_score.desc().nulls_last(),
                       Job.posted_at.desc().nulls_last(), Job.id))
-    if fit in FIT_FILTERS:  # a level exists only once the fit has a reason
+    if fit == "ai":
+        stmt = stmt.where(JobScore.llm_fit.is_not(None))
+    elif fit in FIT_FILTERS:  # a level exists only once the fit has a reason
         stmt = stmt.where(JobScore.fit_reason.is_not(None),
                           JobScore.final_score >= LEVEL_MIN[fit])
     return stmt

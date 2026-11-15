@@ -137,6 +137,7 @@ def test_pipeline_reviews_before_digest(db_session):
     set_user_setting(db_session, uid, "digest_fit", "all")
     digest = select_digest(db_session, uid, NOW, 14, 25)
     assert digest[0].company == "C01"
+    assert digest[0].ai_fit == 5 and {d.ai_fit for d in digest[1:]} <= {1}
 
 
 def test_daily_run_uses_gemini_only_with_a_key():

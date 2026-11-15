@@ -12,7 +12,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 ### Ranking by fit
 - **Fit score from your resume.** Upload a PDF or paste the text. JobHunter finds your skills (about 300, including other names like JS, Postgres and k8s) and scores each job on skills (65%) and title (35%).
 - **Strong / Good / Weak levels** with a reason on every job, such as *Matches Python, Django, SQL · Missing AWS*.
-- **Optional Gemini review.** Off by default. When on, Gemini rates your 10 best new jobs a day, and its rating is blended into the score.
+- **Optional Gemini review.** Off by default. When on, Gemini rates your 10 best new jobs a day, and its rating is blended into the score. Reviewed jobs carry a **✦ Gemini 4/5** tag on My jobs and in the email, and the **✦ AI picks** filter shows just those.
 - **It learns what you don't want.** "Not interested" can take a reason: hide a company or a city, lower jobs needing skills you lack, or lower a kind of role. Everything is listed, and can be undone, on Settings.
 
 ### The daily email
