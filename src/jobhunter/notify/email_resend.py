@@ -87,8 +87,9 @@ def _ai_html(job: DigestJob) -> str:
     ai = _ai_label(job)
     if not ai:
         return ""
-    return ('<span style="border:1px solid #E09F3E;color:#8F5A12;font-weight:700;border-radius:999px;'
-            f'padding:1px 8px;font-size:12px">✦ {html.escape(ai)}</span> ')
+    return ('<span style="border:1px solid #E09F3E;color:#8F5A12;font-weight:700;'
+            'border-radius:999px;padding:1px 8px;font-size:12px">'
+            f'✦ {html.escape(ai)}</span> ')
 
 
 ActionLinks = Callable[[int], dict[str, str]]  # job id -> {"save"|"applied"|"not_interested": url}
