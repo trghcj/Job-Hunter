@@ -28,8 +28,22 @@ USER_AGENT = "JobHunter/0.1 (personal job digest)"
 _OPEN_REMOTE = re.compile(r"\b(india|apac|asia|asia[- ]pacific|worldwide|anywhere|global)\b")
 
 
+PAGES_IN_A_ROW = 3  # this many web pages instead of data in a row: the whole service is down
+
+
 class BoardError(RuntimeError):
     """Most boards of a source failed."""
+
+
+class NotJobData(ValueError):
+    """The site answered with a web page (maintenance, a bot check) instead of JSON."""
+
+
+def _json(resp: httpx.Response) -> Any:
+    try:
+        return resp.json()
+    except ValueError:
+        raise NotJobData("web page instead of job data") from None
 
 
 def india_or_open_remote(location: str | None) -> bool:
@@ -53,6 +67,8 @@ def wanted(title: str, location: str | None, search: Search) -> bool:
 def _describe(exc: Exception) -> str:
     if isinstance(exc, httpx.HTTPStatusError):
         return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, NotJobData):
+        return str(exc)
     return type(exc).__name__
 
 
@@ -81,23 +97,32 @@ class BoardAdapter:
     def get_json(self, url: str, **params: Any) -> Any:
         resp = self.client.get(url, params=params or None)
         resp.raise_for_status()
-        return resp.json()
+        return _json(resp)
 
     def post_json(self, url: str, body: dict[str, Any]) -> Any:
         resp = self.client.post(url, json=body)
         resp.raise_for_status()
-        return resp.json()
+        return _json(resp)
 
     def fetch(self, search: Search) -> Iterator[RawJob]:
         failures: list[str] = []
+        pages_in_a_row = 0
         for i, company in enumerate(self.companies):
             if i and self.delay:
                 self._sleep(self.delay)
             try:
                 yield from self.company_jobs(company, search)
+                pages_in_a_row = 0
             except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
                 failures.append(f"{company.slug} ({_describe(exc)})")
                 log.warning("%s board %s failed: %s", self.name, company.slug, _describe(exc))
+                pages_in_a_row = pages_in_a_row + 1 if isinstance(exc, NotJobData) else 0
+                if pages_in_a_row >= PAGES_IN_A_ROW:
+                    raise BoardError(
+                        f"{PAGES_IN_A_ROW} sites in a row returned a web page instead of job "
+                        f"data (probably maintenance or blocking), so the other "
+                        f"{len(self.companies) - i - 1} {self.name} sites were skipped this run"
+                    ) from None
         if failures and len(failures) * 2 > len(self.companies):
             raise BoardError(
                 f"{len(failures)} of {len(self.companies)} {self.name} boards failed, "
