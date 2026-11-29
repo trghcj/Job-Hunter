@@ -145,10 +145,13 @@ class FakeStore:
         now = datetime(2026, 11, 13, 6, 0, tzinfo=UTC)
         self.draft = SavedDraft("Dear <b>team</b>", ("Tip one",), now, now)
 
-    def save_letter(self, job_id, letter):
+    summaries: list = []
+
+    def save_letter(self, job_id, letter, summary=None):
         if job_id not in (1, 2) or self.draft is None:
             return False
         self.letters = self.letters + [(job_id, letter)]
+        self.summaries = self.summaries + [(job_id, summary)]
         return True
 
 

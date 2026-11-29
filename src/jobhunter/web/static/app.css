@@ -253,3 +253,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 /* Jobs Gemini reviewed */
 .badge.ai { background: transparent; border: 1px solid var(--accent); color: var(--link);
   margin-left: 0; margin-right: 6px; text-transform: none; }
+
+/* Resume summary on the Draft page */
+.draft-summary { min-height: 120px; max-height: 320px; font-size: 15px; }
+.copy-row { margin: 8px 0 4px; }

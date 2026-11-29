@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 DAILY_LIMIT = 10
 MAX_EDIT = 6000
+MAX_SUMMARY_EDIT = 1500
 NO_PROFILE = "Upload your resume on Settings first."
 LIMIT_REACHED = "Daily draft limit reached, try again tomorrow."
 FAILED = "Couldn't write a draft right now, try again later."
@@ -42,6 +43,7 @@ class SavedDraft:
     tips: tuple[str, ...]
     created_at: datetime
     updated_at: datetime
+    summary: str = ""  # resume summary for this role; empty for drafts made before it
 
 
 def _day(now: datetime):
@@ -86,13 +88,13 @@ def make_draft(session: Session, user_id: int, job_id: int, client: LLMClient,
     except LLMError as exc:
         log.warning("Draft failed: %s: %s", type(exc).__name__, exc)
         raise DraftError(FAILED) from exc
-    values = {"letter": draft.letter, "tips": list(draft.tips), "created_at": now,
-              "updated_at": now}
+    values = {"letter": draft.letter, "tips": list(draft.tips), "summary": draft.summary,
+              "created_at": now, "updated_at": now}
     stmt = insert(DraftRow).values(user_id=user_id, job_id=job_id, **values)
     session.execute(stmt.on_conflict_do_update(
         index_elements=[DraftRow.user_id, DraftRow.job_id], set_=values))
     session.commit()
-    return SavedDraft(draft.letter, draft.tips, now, now)
+    return SavedDraft(draft.letter, draft.tips, now, now, draft.summary)
 
 
 def load_draft(session: Session, user_id: int, job_id: int) -> SavedDraft | None:
@@ -100,15 +102,20 @@ def load_draft(session: Session, user_id: int, job_id: int) -> SavedDraft | None
                                                 DraftRow.job_id == job_id))
     if row is None:
         return None
-    return SavedDraft(row.letter, tuple(row.tips or ()), row.created_at, row.updated_at)
+    return SavedDraft(row.letter, tuple(row.tips or ()), row.created_at, row.updated_at,
+                      row.summary or "")
 
 
 def save_letter(session: Session, user_id: int, job_id: int, letter: str,
-                now: datetime) -> bool:
-    """Keep the user's edits to the letter; False when there is no draft to edit."""
+                now: datetime, summary: str | None = None) -> bool:
+    """Keep the user's edits to the letter (and the summary, when given); False when there
+    is no draft to edit."""
+    values: dict[str, object] = {"letter": letter.strip()[:MAX_EDIT], "updated_at": now}
+    if summary is not None:
+        values["summary"] = summary.strip()[:MAX_SUMMARY_EDIT]
     result = session.execute(
         update(DraftRow)
         .where(DraftRow.user_id == user_id, DraftRow.job_id == job_id)
-        .values(letter=letter.strip()[:MAX_EDIT], updated_at=now))
+        .values(**values))
     session.commit()
     return result.rowcount == 1

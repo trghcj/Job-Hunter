@@ -155,3 +155,40 @@ def test_ai_call_runs_off_the_event_loop(client, store):
     store.make_draft = make_draft
     sign_in(client)
     assert write(client).status_code == 303 and seen == {"on_loop": False}
+
+
+
+# ---- resume summary for this role
+
+def _draft(summary=""):
+    from datetime import UTC, datetime
+
+    from jobhunter.drafts import SavedDraft
+
+    now = datetime(2026, 11, 13, 6, 0, tzinfo=UTC)
+    return SavedDraft("Dear team", ("Tip one",), now, now, summary)
+
+
+def test_page_shows_summary_to_edit_and_copy(client, store):
+    store.draft = _draft("Backend developer <who> ships FastAPI APIs.")
+    sign_in(client)
+    page = client.get("/jobs/1/draft").text
+    assert "Resume summary" in page and 'id="summary" name="summary"' in page
+    assert "Backend developer &lt;who&gt; ships FastAPI APIs." in page
+    assert 'data-copy="summary"' in page
+
+
+def test_old_draft_without_summary_offers_redo(client, store):
+    store.draft = _draft("")
+    sign_in(client)
+    page = client.get("/jobs/1/draft").text
+    assert 'id="summary"' not in page and "Redo to get a resume summary" in page
+
+
+def test_save_edits_sends_summary(client, store):
+    store.draft = _draft("Old")
+    sign_in(client)
+    csrf = page_csrf(client, "/")
+    client.post("/jobs/1/draft/letter", data={"csrf": csrf, "letter": "L", "summary": "New"})
+    client.post("/jobs/1/draft/letter", data={"csrf": csrf, "letter": "L"})
+    assert store.summaries == [(1, "New"), (1, None)]

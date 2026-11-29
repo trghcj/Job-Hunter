@@ -25,9 +25,9 @@ SCHEMA = {
 }
 DRAFT_SCHEMA = {
     "type": "OBJECT",
-    "properties": {"letter": {"type": "STRING"},
+    "properties": {"letter": {"type": "STRING"}, "summary": {"type": "STRING"},
                    "tips": {"type": "ARRAY", "items": {"type": "STRING"}}},
-    "required": ["letter", "tips"],
+    "required": ["letter", "summary", "tips"],
 }
 
 
