@@ -22,8 +22,9 @@
 {% set d = view.draft %}
 {% if not d %}
 <div class="card">
-  <p>Gemini will write a 200–250 word cover letter and a few resume tips for this job from
-    your profile. Your name and contact details are not sent.</p>
+  <p>Gemini will write a 200–250 word cover letter, a resume summary aimed at this job (from
+    your skills and projects) and a few resume tips, all from your profile. Your name and
+    contact details are not sent.</p>
   <form method="post" action="/jobs/{{ job_id }}/draft" class="busy-on-submit">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button type="submit">Write draft</button>
@@ -35,9 +36,16 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label for="letter">Your letter <span class="hint">· edit it, then save</span></label>
     <textarea id="letter" name="letter" class="draft-letter" maxlength="6000">{{ d.letter }}</textarea>
+    <p class="copy-row"><button type="button" class="secondary" data-copy="letter">Copy letter</button></p>
+    {% if d.summary %}
+    <label for="summary">Resume summary <span class="hint">· for the top of your resume, aimed at this job</span></label>
+    <textarea id="summary" name="summary" class="draft-summary" maxlength="1500">{{ d.summary }}</textarea>
+    <p class="copy-row"><button type="button" class="secondary" data-copy="summary">Copy summary</button></p>
+    {% else %}
+    <p class="hint">Redo to get a resume summary for this job, written from your skills and projects.</p>
+    {% endif %}
     <div class="actions draft-actions">
       <button type="submit">Save edits</button>
-      <button type="button" class="secondary" data-copy="letter">Copy</button>
     </div>
   </form>
   <p class="hint">Made at {{ d.created_at|ist("%d %b %Y, %I:%M %p") }} IST{% if d.updated_at != d.created_at %} · edited {{ d.updated_at|ist("%d %b, %I:%M %p") }} IST{% endif %}</p>

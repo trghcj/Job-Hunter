@@ -78,3 +78,36 @@ def test_gemini_draft_timeout():
 
     with pytest.raises(LLMError):
         client(timeout).draft("Python", JOB)
+
+
+# ---- resume summary for this role (same request as the letter)
+
+def test_prompt_asks_for_a_resume_summary_from_skills_and_projects():
+    prompt = build_draft_prompt("Python, FastAPI", JOB)
+    assert "resume summary" in prompt and "projects" in prompt
+    assert '"summary"' in prompt
+
+
+def test_parse_draft_reads_summary():
+    raw = json.dumps({"letter": "Hi", "summary": "  Backend developer   with FastAPI. ",
+                      "tips": []})
+    assert parse_draft(raw).summary == "Backend developer with FastAPI."
+
+
+@pytest.mark.parametrize("summary", [None, 5, ["x"]])
+def test_parse_draft_summary_optional(summary):
+    raw = {"letter": "Hi", "tips": []}
+    if summary is not None:
+        raw["summary"] = summary
+    assert parse_draft(json.dumps(raw)).summary == ""
+
+
+def test_parse_draft_summary_capped():
+    raw = json.dumps({"letter": "Hi", "summary": "s" * 2000, "tips": []})
+    assert len(parse_draft(raw).summary) == 800
+
+
+def test_gemini_schema_requires_summary():
+    from jobhunter.llm.gemini import DRAFT_SCHEMA
+
+    assert "summary" in DRAFT_SCHEMA["properties"] and "summary" in DRAFT_SCHEMA["required"]

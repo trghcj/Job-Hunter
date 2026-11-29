@@ -142,3 +142,19 @@ def test_other_user_cannot_see_or_save(db_session):
     assert load_draft(db_session, b, job_id) is None
     assert save_letter(db_session, b, job_id, "Mine now", NOW) is False
     assert load_draft(db_session, a, job_id).letter == "Dear team"
+
+
+def test_summary_saved_and_edited(db_session):
+    uid = user(db_session, 1)
+    with_profile(db_session, uid)
+    job_id = public_job(db_session)
+    make_draft(db_session, uid, job_id,
+               FakeClient(Draft("Dear team", ("Tip one",), "Backend developer.")), NOW)
+    assert load_draft(db_session, uid, job_id).summary == "Backend developer."
+    assert save_letter(db_session, uid, job_id, "Edited", NOW) is True
+    assert load_draft(db_session, uid, job_id).summary == "Backend developer."  # kept
+    save_letter(db_session, uid, job_id, "Edited", NOW, summary="  New summary.  ")
+    saved = load_draft(db_session, uid, job_id)
+    assert (saved.letter, saved.summary) == ("Edited", "New summary.")
+    save_letter(db_session, uid, job_id, "Edited", NOW, summary="s" * 3000)
+    assert len(load_draft(db_session, uid, job_id).summary) == 1500

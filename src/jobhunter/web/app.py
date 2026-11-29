@@ -500,7 +500,9 @@ def create_app(
         user, data, early = await _checked_form(request)
         if early:
             return early
-        if not store_factory(user.id).save_letter(job_id, str(data.get("letter", ""))):
+        summary = data.get("summary")
+        summary = summary if isinstance(summary, str) else None  # absent: keep the saved one
+        if not store_factory(user.id).save_letter(job_id, str(data.get("letter", "")), summary):
             return Response("Draft not found.", status_code=404)
         return _see_other(f"/jobs/{job_id}/draft")
 

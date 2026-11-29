@@ -28,7 +28,8 @@ Daily run: GitHub Actions. LLM via an LLMClient interface (Gemini default).
 - Email action links (actions.py) are signed with a key derived from SETTINGS_KEY, expire
   after 30 days and act on one job for one user; GET /a/{token} never changes data (the page
   POSTs). Avoid lists (avoid.py) are per user and always visible and removable on Settings.
-- Drafts (drafts.py) are made only when the user clicks Write draft or Redo, at most 10
+- Drafts (drafts.py: cover letter, resume summary, tips) are made only when the user
+  clicks Write draft or Redo, at most 10
   per user per IST day (failures count), from profile.for_llm text; replies are validated
   (llm.client.parse_draft), shown only as plain text, and a failure keeps the old draft.
 - The Gmail app password is stored only encrypted (crypto.py, SETTINGS_KEY) and is never

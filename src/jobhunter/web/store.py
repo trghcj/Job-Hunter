@@ -115,7 +115,7 @@ class SettingsStore(Protocol):
     def save_profile_options(self, llm_review: bool, digest_fit: str) -> None: ...
     def load_draft(self, job_id: int) -> DraftView | None: ...
     def make_draft(self, job_id: int, client: LLMClient) -> None: ...
-    def save_letter(self, job_id: int, letter: str) -> bool: ...
+    def save_letter(self, job_id: int, letter: str, summary: str | None = None) -> bool: ...
 
 
 def _active_profile(session: Session, user_id: int) -> SearchProfile:
@@ -201,9 +201,10 @@ class UserStore:
         with self._sessions() as session:
             drafts.make_draft(session, self.user_id, job_id, client, datetime.now(UTC))
 
-    def save_letter(self, job_id: int, letter: str) -> bool:
+    def save_letter(self, job_id: int, letter: str, summary: str | None = None) -> bool:
         with self._sessions() as session:
-            return drafts.save_letter(session, self.user_id, job_id, letter, datetime.now(UTC))
+            return drafts.save_letter(session, self.user_id, job_id, letter, datetime.now(UTC),
+                                      summary)
 
     def load_profile(self) -> ProfileView:
         with self._sessions() as session:

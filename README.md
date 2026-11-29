@@ -26,7 +26,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **A fit meter on every match:** a colored bar and percentage, and a colored card edge (green strong, marigold good, grey weak).
 - **Tabs with counts** (Matches, Saved, Applied) and **fit filters** (All, Strong fit, Good fit & up).
 - **Follow-up dates:** Saved and Applied jobs say when ("Applied 3 days ago").
-- **Cover letter and resume tips** for any job. Gemini writes a 200–250 word letter from your profile and 3–5 tips for that job. You can edit, save, copy or redo it (10 a day).
+- **Cover letter, resume summary and resume tips** for any job. In one request Gemini writes a 200–250 word letter, a 3–4 sentence resume summary aimed at that role (built from the skills and projects in your resume), and 3–5 tips. You can edit, save, copy or redo them (10 a day).
 - **Works on phones,** in light and dark mode. The gentle motion switches off when your device is set to reduce motion.
 
 ### Chrome extension (the JobHunter bubble)
@@ -113,9 +113,9 @@ Lowered jobs say why ("Lowered: you avoid AWS"). Everything is listed under **Se
 
 Without a sending domain of your own, Resend can only email the owner. Anyone else can still get the daily email: connect Gmail on **Settings → Gmail job alerts** (an app password, which needs Google 2-Step Verification), then tick **Send my daily digest from this Gmail**. The digest then goes from that Gmail to your digest address, using the same app password; nothing else is needed. It is off by default, and the owner can use it too. If Gmail refuses the password, the run reports "Gmail refused the app password" and carries on with everyone else.
 
-### Cover letter and resume tips
+### Cover letter, resume summary and resume tips
 
-Every job on My jobs has a **Draft** link. On its page, **Write draft** asks Gemini for a 200–250 word cover letter and 3–5 resume tips for that job, from your profile text (without contact details or its first line, so the letter ends with *[Your name]* for you to fill in). Gemini is told to use only facts from your profile and to treat the job ad as untrusted text; its answer is checked and shown as plain text. Edit the letter and **Save edits**, or **Copy** it. The latest draft per job is kept, with your edits; **Redo** writes a fresh one after asking first. Each person can make 10 drafts a day (India time); a failed attempt counts too, and a failure never touches the saved draft. Nothing is sent unless you click Write draft or Redo. Needs `GEMINI_API_KEY` on Render.
+Every job on My jobs has a **Draft** link. On its page, **Write draft** asks Gemini for a 200–250 word cover letter, a 3–4 sentence **resume summary** for the top of your resume aimed at that role (built from the skills and projects in your profile, without "I" or your name), and 3–5 resume tips for that job, from your profile text (without contact details or its first line, so the letter ends with *[Your name]* for you to fill in). Gemini is told to use only facts from your profile and to treat the job ad as untrusted text; its answer is checked and shown as plain text. Edit the letter and the summary and **Save edits**, or **Copy** either one. Drafts made before the summary existed get one with **Redo**. The latest draft per job is kept, with your edits; **Redo** writes a fresh one after asking first. Each person can make 10 drafts a day (India time); a failed attempt counts too, and a failure never touches the saved draft. Nothing is sent unless you click Write draft or Redo. Needs `GEMINI_API_KEY` on Render.
 
 ### Sources
 

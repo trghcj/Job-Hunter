@@ -185,6 +185,7 @@ class DraftRow(Base):
     )
     letter: Mapped[str] = mapped_column(Text)
     tips: Mapped[list] = mapped_column(JSONB)
+    summary: Mapped[str | None] = mapped_column(Text)  # resume summary (migration 0009)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
