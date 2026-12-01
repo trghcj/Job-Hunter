@@ -257,3 +257,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 /* Resume summary on the Draft page */
 .draft-summary { min-height: 120px; max-height: 320px; font-size: 15px; }
 .copy-row { margin: 8px 0 4px; }
+
+/* Insights: skill bars */
+.skillbars { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+.skillbar-label { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 4px; }
+.skillbars .meter { margin: 0; height: 8px; }

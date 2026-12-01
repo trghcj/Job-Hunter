@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Insights · JobHunter{% endblock %}
+{% block body %}
+<h1>Insights</h1>
+<p class="lede">What your current matches ask for, compared with your resume. Worked out from
+  the jobs on My jobs → Matches, each skill counted once per job.</p>
+
+{% if report is none %}
+<div class="card empty">
+  <h2>Upload your resume first</h2>
+  <p>Skill gaps compare your matches with the skills in your resume.</p>
+  <p><a href="/settings#profile">Add it on Settings</a></p>
+</div>
+{% elif report.jobs == 0 %}
+<div class="card empty">
+  <h2>No matches with listed skills yet</h2>
+  <p>Insights appear once your matches name some skills. New jobs arrive with each daily run.</p>
+</div>
+{% else %}
+<section class="card" aria-labelledby="gaps">
+  <h2 id="gaps">Skills to add or learn</h2>
+  <p class="hint">Asked for by your matches but not in your resume. If you already know one,
+    add it to your resume on <a href="/settings#profile">Settings</a>; otherwise it is a good
+    next thing to learn.</p>
+  {% if report.missing %}
+  <ol class="skillbars">
+    {% for s in report.missing %}
+    <li>
+      <div class="skillbar-label"><b>{{ s.skill }}</b>
+        <span class="hint">in {{ s.jobs }} of {{ report.jobs }} matches · {{ s.percent }}%</span></div>
+      <div class="meter meter-good"><span style="width: {{ (s.jobs * 100 / report.missing[0].jobs)|round|int }}%"></span></div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="ok">Your resume covers every skill your matches ask for.</p>
+  {% endif %}
+</section>
+
+{% if report.strong %}
+<section class="card" aria-labelledby="strong">
+  <h2 id="strong">Your strongest skills</h2>
+  <p class="hint">Skills you have that your matches ask for most: put these first on your resume.</p>
+  <ol class="skillbars">
+    {% for s in report.strong %}
+    <li>
+      <div class="skillbar-label"><b>{{ s.skill }}</b>
+        <span class="hint">in {{ s.jobs }} of {{ report.jobs }} matches · {{ s.percent }}%</span></div>
+      <div class="meter meter-strong"><span style="width: {{ (s.jobs * 100 / report.strong[0].jobs)|round|int }}%"></span></div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

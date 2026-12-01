@@ -39,6 +39,11 @@ class FakeJobs:
     def new_today(self, user_id):
         return self.today
 
+    skills = [["Python", "AWS"], ["Python", "Docker"], ["AWS"]]
+
+    def match_skills(self, user_id):
+        return self.skills
+
     def set_status(self, user_id, job_id, status):
         if job_id not in (1, 2) or status not in ("new", "saved", "applied", "hidden"):
             return False

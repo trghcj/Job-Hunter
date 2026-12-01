@@ -78,5 +78,8 @@ class NoJobs:
     def new_today(self, user_id):
         return 0
 
+    def match_skills(self, user_id):
+        return []
+
     def set_status(self, user_id, job_id, status):
         return False

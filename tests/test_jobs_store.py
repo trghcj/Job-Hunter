@@ -182,3 +182,20 @@ def test_ai_picks_filter_and_rating_on_cards(db_session):
     picks = s.list(a, "matches", fit="ai")
     assert [c.company for c in picks] == ["B"] and picks[0].ai_fit == 4
     assert {c.company: c.ai_fit for c in s.list(a, "matches")}["A"] is None
+
+
+def test_match_skills_only_current_matches(db_session):
+    from sqlalchemy import update
+
+    from jobhunter.db import Job
+
+    a = user(db_session, 1)
+    ids = _scored(db_session, a, {"A": (0.8, "x"), "B": (0.6, "x"), "C": (0.3, "x")})
+    for company, skills in {"A": ["Python", "AWS"], "B": ["Docker"], "C": ["Go"]}.items():
+        db_session.execute(update(Job).where(Job.id == ids[company]).values(skills=skills))
+    db_session.commit()
+    s = store(db_session)
+    s.set_status(a, ids["C"], "hidden")  # hidden and applied jobs are not current matches
+    assert sorted(map(tuple, s.match_skills(a))) == [("Docker",), ("Python", "AWS")]
+    b = user(db_session, 2, titles=("Python Developer",))
+    assert s.match_skills(b) == []

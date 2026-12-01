@@ -41,11 +41,15 @@ class JobCard:
 FIT_FILTERS = ("strong", "good", "ai")
 
 
+SkillLists = list[list[str] | None]  # each match's skills (inside the classes, `list` is a method)
+
+
 class JobsView(Protocol):
     def list(self, user_id: int, tab: str, limit: int = 100,
              fit: str | None = None) -> list[JobCard]: ...
     def counts(self, user_id: int) -> dict[str, int]: ...
     def new_today(self, user_id: int) -> int: ...
+    def match_skills(self, user_id: int) -> SkillLists: ...
     def set_status(self, user_id: int, job_id: int, status: str) -> bool: ...
 
 
@@ -104,6 +108,13 @@ class JobsStore:
             return {tab: session.scalar(select(func.count()).select_from(
                         _tab_query(session, user_id, tab).order_by(None).subquery())) or 0
                     for tab in TABS}
+
+    def match_skills(self, user_id: int) -> SkillLists:
+        """The skills of every job on this user's Matches tab (for skill-gap insights)."""
+        with self._sessions() as session:
+            matches = _tab_query(session, user_id, "matches").order_by(None).subquery()
+            return [skills for skills in session.scalars(
+                select(Job.skills).join(matches, Job.id == matches.c.id))]
 
     def new_today(self, user_id: int) -> int:
         """Matches first seen since midnight India time (the greeting on My jobs)."""
