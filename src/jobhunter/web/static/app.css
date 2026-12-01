@@ -273,3 +273,15 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .badge.stage-rejected { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
 @media (max-width: 560px) { .tracker { grid-template-columns: 1fr auto; }
   .tracker input[type=text] { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Interview prep (feature 3) */
+.prep h2 { margin-top: 0; }
+.prep-list { margin: 0; padding-left: 24px; }
+.prep-list > li { margin: 12px 0; }
+.prep-q { margin: 0 0 4px; font-weight: 600; }
+.prep-points { margin: 0; padding-left: 18px; color: var(--muted); }
+.prep-points li { margin: 3px 0; }
+.badge.gap { text-transform: none; background: transparent; border: 1px dashed var(--danger);
+  color: var(--danger); font-weight: 600; }
+.actions a.prep-hot { font-weight: 700; }
+.actions a.prep-hot::before { content: "★ "; color: var(--accent); }

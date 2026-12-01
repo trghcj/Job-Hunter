@@ -11,7 +11,7 @@ from typing import Protocol
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from jobhunter import accounts, drafts, extension_tokens, profile
+from jobhunter import accounts, drafts, extension_tokens, prep, profile
 from jobhunter import avoid as avoid_lists
 from jobhunter.avoid import Avoid
 from jobhunter.crypto import CryptoError
@@ -73,6 +73,17 @@ class DraftView:
 
 
 @dataclass(frozen=True)
+class PrepView:
+    """What the interview prep page shows for one job."""
+
+    title: str
+    company: str
+    url: str | None
+    has_profile: bool
+    prep: prep.SavedPrep | None
+
+
+@dataclass(frozen=True)
 class ProfileView:
     """What the My profile card shows."""
 
@@ -116,6 +127,8 @@ class SettingsStore(Protocol):
     def load_draft(self, job_id: int) -> DraftView | None: ...
     def make_draft(self, job_id: int, client: LLMClient) -> None: ...
     def save_letter(self, job_id: int, letter: str, summary: str | None = None) -> bool: ...
+    def load_prep(self, job_id: int) -> PrepView | None: ...
+    def make_prep(self, job_id: int, client: LLMClient) -> None: ...
 
 
 def _active_profile(session: Session, user_id: int) -> SearchProfile:
@@ -205,6 +218,22 @@ class UserStore:
         with self._sessions() as session:
             return drafts.save_letter(session, self.user_id, job_id, letter, datetime.now(UTC),
                                       summary)
+
+    # ---- interview prep (prep.py)
+
+    def load_prep(self, job_id: int) -> PrepView | None:
+        """None when the job does not exist or this user may not see it."""
+        with self._sessions() as session:
+            job = self._visible_job(session, job_id)
+            if job is None:
+                return None
+            return PrepView(job.title, job.company, job.url,
+                            profile.load_profile(session, self.user_id) is not None,
+                            prep.load_prep(session, self.user_id, job_id))
+
+    def make_prep(self, job_id: int, client: LLMClient) -> None:
+        with self._sessions() as session:
+            prep.make_prep(session, self.user_id, job_id, client, datetime.now(UTC))
 
     def load_profile(self) -> ProfileView:
         with self._sessions() as session:

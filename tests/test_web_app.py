@@ -8,12 +8,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from jobhunter.avoid import Avoid  # noqa: E402
 from jobhunter.drafts import JobNotFound, SavedDraft  # noqa: E402
+from jobhunter.llm.client import PrepQuestion  # noqa: E402
 from jobhunter.mail_account import MailView  # noqa: E402
+from jobhunter.prep import SavedPrep  # noqa: E402
 from jobhunter.profile import ProfileError  # noqa: E402
 from jobhunter.web.actions_store import JobBrief  # noqa: E402
 from jobhunter.web.app import create_app  # noqa: E402
 from jobhunter.web.forms import ProfileForm  # noqa: E402
-from jobhunter.web.store import DraftView, ProfileView, RunRow  # noqa: E402
+from jobhunter.web.store import DraftView, PrepView, ProfileView, RunRow  # noqa: E402
 from tests.web_fakes import (  # noqa: E402
     FakeAccounts,
     FakeVerifier,
@@ -153,6 +155,29 @@ class FakeStore:
         self.letters = self.letters + [(job_id, letter)]
         self.summaries = self.summaries + [(job_id, summary)]
         return True
+
+    # ---- interview prep (jobs 1 and 2 are visible)
+    prep = None
+    prep_error = None
+    prep_calls: list = []
+
+    def load_prep(self, job_id):
+        if job_id not in (1, 2):
+            return None
+        return PrepView("Backend Engineer", "Acme", "https://jobs.example.com/1",
+                        bool(self.profile.text), self.prep)
+
+    def make_prep(self, job_id, client):
+        self.prep_calls = self.prep_calls + [(job_id, client)]
+        if job_id not in (1, 2):
+            raise JobNotFound("Job not found.")
+        if self.prep_error:
+            raise self.prep_error
+        self.prep = SavedPrep((
+            PrepQuestion("technical", "What is <b>an index</b>?", ("B-tree",)),
+            PrepQuestion("projects", "Walk me through JobHunter", ("Daily run", "Postgres")),
+            PrepQuestion("behavioural", "Why Kubernetes?", ("Docker basics",), gap=True)),
+            datetime(2026, 11, 13, 6, 0, tzinfo=UTC))
 
 
 @pytest.fixture
