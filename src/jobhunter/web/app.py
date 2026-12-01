@@ -8,7 +8,7 @@ import hmac
 import logging
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -27,6 +27,7 @@ from jobhunter.actions import ACTIONS, Action, TokenInvalid, action_key, read_to
 from jobhunter.avoid import REASONS
 from jobhunter.drafts import FAILED, DraftError, JobNotFound
 from jobhunter.extension_tokens import label_from_user_agent
+from jobhunter.follow import is_followed
 from jobhunter.insights import skill_gaps
 from jobhunter.llm.client import LLMClient
 from jobhunter.notify.email_resend import IST
@@ -99,6 +100,12 @@ ACTION_DONE = {"save": "Saved ✓", "applied": "Marked as applied ✓",
                "not_interested": "Hidden ✓"}
 SORT_LABELS = {"best": "Best fit", "recent": "Recently updated", "newest": "Newest",
                "company": "Company A–Z"}
+
+
+def _with_followed(cards: list, followed: tuple[str, ...]) -> list:
+    """Mark the cards whose company the user follows."""
+    return [replace(c, followed=True) if is_followed(followed, c.company) else c
+            for c in cards]
 
 
 def jobs_url(tab: str, fit: str | None = None, q: str = "", sort: str | None = None) -> str:
@@ -453,7 +460,8 @@ def create_app(
                "counts": jobs_store.counts(user.id),
                "hello": greeting(datetime.now(UTC), user.name),
                "new_today": jobs_store.new_today(user.id),
-               "cards": jobs_store.list(user.id, tab, fit=fit, q=q, sort=sort),
+               "cards": _with_followed(jobs_store.list(user.id, tab, fit=fit, q=q, sort=sort),
+                                       store_factory(user.id).load_followed()),
                "has_profile": bool(store_factory(user.id).load_profile().text)}
         return TEMPLATES.TemplateResponse(request, "jobs.html", ctx)
 
@@ -633,6 +641,34 @@ def create_app(
             return Response("Referral message not found.", status_code=404)
         return _see_other(f"/jobs/{job_id}/referral")
 
+    # ---- followed companies (follow.py): pinned to the top of the daily email
+
+    @app.post("/jobs/{job_id}/follow")
+    async def follow_job(request: Request, job_id: int):
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        if store_factory(user.id).follow_job(job_id) is None:
+            return Response("Job not found.", status_code=404)
+        tab = str(data.get("tab", "matches"))
+        return _see_other(f"/?tab={tab if tab in TABS else 'matches'}")
+
+    @app.post("/companies/follow")
+    async def follow_company(request: Request):
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        store_factory(user.id).follow_company(str(data.get("name", "")))
+        return _see_other("/settings#following")
+
+    @app.post("/companies/unfollow")
+    async def unfollow_company(request: Request):
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        store_factory(user.id).unfollow_company(str(data.get("name", "")))
+        return _see_other("/settings#following")
+
     @app.post("/avoid/remove")
     async def remove_avoid(request: Request):
         user, data, early = await _checked_form(request)
@@ -666,6 +702,7 @@ def create_app(
             "profile_message": profile_message,
             "fit_choices": FIT_CHOICES,
             "avoid": store.load_avoid(),
+            "followed": store.load_followed(),
             "avoid_groups": AVOID_GROUPS,
         }
         return TEMPLATES.TemplateResponse(request, "settings.html", ctx, status_code=status)

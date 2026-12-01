@@ -164,6 +164,33 @@ class FakeStore:
         self.summaries = self.summaries + [(job_id, summary)]
         return True
 
+    # ---- followed companies (job 1 is Acme, job 2 is Zeta; others are not visible)
+    followed: tuple = ()
+
+    def load_followed(self):
+        return self.followed
+
+    def follow_company(self, name):
+        name = " ".join(name.split())
+        if not name or name.lower() in (f.lower() for f in self.followed):
+            return False
+        self.followed = (*self.followed, name)
+        return True
+
+    def unfollow_company(self, name):
+        kept = tuple(f for f in self.followed if f.lower() != name.strip().lower())
+        changed = kept != self.followed
+        self.followed = kept
+        return changed
+
+    def follow_job(self, job_id):
+        company = {1: "Acme", 2: "Zeta"}.get(job_id)
+        if company is None:
+            return None
+        if self.unfollow_company(company):
+            return False
+        return self.follow_company(company)
+
     # ---- referral messages (jobs 1 and 2 are visible)
     referral = None
     referral_error = None

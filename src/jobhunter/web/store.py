@@ -11,7 +11,7 @@ from typing import Protocol
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from jobhunter import accounts, drafts, extension_tokens, prep, profile, referral
+from jobhunter import accounts, drafts, extension_tokens, follow, prep, profile, referral
 from jobhunter import avoid as avoid_lists
 from jobhunter.avoid import Avoid
 from jobhunter.crypto import CryptoError
@@ -143,6 +143,10 @@ class SettingsStore(Protocol):
     def load_prep(self, job_id: int) -> PrepView | None: ...
     def make_prep(self, job_id: int, client: LLMClient) -> None: ...
     def load_referral(self, job_id: int) -> ReferralView | None: ...
+    def load_followed(self) -> tuple[str, ...]: ...
+    def follow_company(self, name: str) -> bool: ...
+    def unfollow_company(self, name: str) -> bool: ...
+    def follow_job(self, job_id: int) -> bool | None: ...
     def make_referral(self, job_id: int, client: LLMClient, relation: str) -> None: ...
     def save_referral(self, job_id: int, note: str, message: str) -> bool: ...
 
@@ -250,6 +254,30 @@ class UserStore:
     def make_prep(self, job_id: int, client: LLMClient) -> None:
         with self._sessions() as session:
             prep.make_prep(session, self.user_id, job_id, client, datetime.now(UTC))
+
+    # ---- followed companies (follow.py)
+
+    def load_followed(self) -> tuple[str, ...]:
+        with self._sessions() as session:
+            return follow.load_followed(session, self.user_id)
+
+    def follow_company(self, name: str) -> bool:
+        with self._sessions() as session:
+            return follow.follow(session, self.user_id, name)
+
+    def unfollow_company(self, name: str) -> bool:
+        with self._sessions() as session:
+            return follow.unfollow(session, self.user_id, name)
+
+    def follow_job(self, job_id: int) -> bool | None:
+        """Follow or unfollow this job's company: the new state, or None if not visible."""
+        with self._sessions() as session:
+            job = self._visible_job(session, job_id)
+            if job is None:
+                return None
+            if follow.unfollow(session, self.user_id, job.company):
+                return False
+            return follow.follow(session, self.user_id, job.company)
 
     # ---- referral message (referral.py)
 

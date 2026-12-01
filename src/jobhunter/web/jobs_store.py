@@ -39,6 +39,7 @@ class JobCard:
     status_at: datetime | None = None  # when the user saved / applied / hid it
     ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
     note: str | None = None  # the user's own note (tracker)
+    followed: bool = False  # the user follows this company (set by the web layer)
 
 
 # Matches can show only jobs at a level or better, or only the ones Gemini reviewed.
