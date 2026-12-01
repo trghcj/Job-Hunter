@@ -274,6 +274,10 @@ def visible_to(user_id: int) -> ColumnElement[bool]:
     return or_(Job.private.is_(False), mine)
 
 
+# After "applied" a user can move a job on through the tracker on My jobs → Applied.
+APPLIED_STAGES = ("applied", "interviewing", "offer", "rejected")
+
+
 def status_join(user_id: int) -> ColumnElement[bool]:
     return and_(JobStatus.job_id == Job.id, JobStatus.user_id == user_id)
 
@@ -371,6 +375,7 @@ def select_digest(
         .where(
             JobScore.passed_filters.is_(True),
             _open_for(),
+            or_(JobStatus.status.is_(None), JobStatus.status.not_in(APPLIED_STAGES)),
             visible_to(user_id),
             Job.first_seen_at >= cutoff,
         )
@@ -391,6 +396,36 @@ def select_digest(
         )
         for job, score, reason, ai_fit in session.execute(stmt)
     ]
+
+
+FOLLOW_UP_DAYS = (7, 14)  # India dates since you marked a job applied
+MAX_FOLLOW_UPS = 5
+
+
+@dataclass(frozen=True)
+class Followup:
+    job_id: int
+    title: str
+    company: str
+    days: int  # since it was marked applied
+
+
+def followups(session: Session, user_id: int, now: datetime) -> list[Followup]:
+    """Applied jobs with no news exactly 7 or 14 India days later: worth a follow-up.
+    Moving a job on (interviewing, offer, rejected) stops the reminders."""
+    today = now.astimezone(IST).date()
+    stmt = (select(Job.id, Job.title, Job.company, JobStatus.updated_at)
+            .join(JobStatus, status_join(user_id))
+            .where(JobStatus.status == "applied", JobStatus.updated_at.is_not(None),
+                   JobStatus.updated_at >= now - timedelta(days=max(FOLLOW_UP_DAYS) + 2),
+                   visible_to(user_id))
+            .order_by(JobStatus.updated_at, Job.id))
+    due = []
+    for job_id, title, company, updated in session.execute(stmt):
+        days = (today - updated.astimezone(IST).date()).days
+        if days in FOLLOW_UP_DAYS:
+            due.append(Followup(job_id, title, company, days))
+    return due[:MAX_FOLLOW_UPS]
 
 
 def mark_emailed(session: Session, user_id: int, job_ids: Sequence[int], now: datetime) -> None:

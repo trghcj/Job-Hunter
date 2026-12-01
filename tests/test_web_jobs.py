@@ -44,8 +44,17 @@ class FakeJobs:
     def match_skills(self, user_id):
         return self.skills
 
+    notes: list = []
+
+    def set_note(self, user_id, job_id, note):
+        if job_id not in (1, 2):
+            return False
+        self.notes = self.notes + [(user_id, job_id, note)]
+        return True
+
     def set_status(self, user_id, job_id, status):
-        if job_id not in (1, 2) or status not in ("new", "saved", "applied", "hidden"):
+        allowed = ("new", "saved", "hidden", "applied", "interviewing", "offer", "rejected")
+        if job_id not in (1, 2) or status not in allowed:
             return False
         self.changes.append((user_id, job_id, status))
         return True
@@ -271,3 +280,58 @@ def test_ai_picks_empty_state(client, jobs):
     sign_in(client)
     page = client.get("/?fit=ai").text
     assert "No AI picks yet" in page and "Let Gemini review" in page
+
+
+
+# ---- application tracker on the Applied tab
+
+def _applied(jobs, status="applied", note=None):
+    now = datetime.now(UTC)
+    jobs.cards["applied"] = [replace(card(1, status=status), status_at=now - timedelta(days=3),
+                                     note=note)]
+
+
+def test_applied_tab_has_tracker_form(client, jobs):
+    _applied(jobs, "interviewing", note="Round 2 <Friday>")
+    sign_in(client)
+    page = client.get("/?tab=applied").text
+    assert 'action="/jobs/1/track"' in page
+    assert '<option value="interviewing" selected>Interviewing</option>' in page
+    assert '<option value="offer">Offer</option>' in page
+    assert 'value="Round 2 &lt;Friday&gt;"' in page
+    assert "Interviewing · updated 3 days ago" in page
+    assert 'name="status" value="applied"' not in page  # no "Applied" button on this tab
+
+
+def test_track_changes_stage_and_note(client, jobs):
+    sign_in(client)
+    csrf = page_csrf(client, "/")
+    r = client.post("/jobs/1/track", data={"csrf": csrf, "stage": "interviewing",
+                                           "current": "applied", "note": "HR call"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/?tab=applied"
+    assert jobs.changes == [(1, 1, "interviewing")] and jobs.notes == [(1, 1, "HR call")]
+
+
+def test_track_same_stage_saves_only_the_note(client, jobs):
+    sign_in(client)
+    client.post("/jobs/1/track", data={"csrf": page_csrf(client, "/"), "stage": "applied",
+                                       "current": "applied", "note": "Sent a follow-up"})
+    assert jobs.changes == [] and jobs.notes == [(1, 1, "Sent a follow-up")]
+
+
+def test_track_rejects_unknown_stage_and_job(client, jobs):
+    sign_in(client)
+    csrf = page_csrf(client, "/")
+    for job_id, stage in ((1, "hired!"), (1, "hidden"), (99, "offer")):
+        r = client.post(f"/jobs/{job_id}/track", data={"csrf": csrf, "stage": stage,
+                                                       "current": "applied", "note": ""})
+        assert r.status_code == 404
+    assert jobs.changes == [] and jobs.notes == []
+
+
+def test_track_needs_sign_in_and_csrf(client, jobs):
+    r = client.post("/jobs/1/track", data={"stage": "offer"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login"
+    sign_in(client)
+    assert client.post("/jobs/1/track", data={"csrf": "x", "stage": "offer"}).status_code == 403

@@ -36,7 +36,8 @@ class DbActions:
             if job is None:
                 return None
             brief = JobBrief(job.title, job.company)
-        return brief if JobsStore(self._sessions).set_status(user_id, job_id, status) else None
+        return brief if JobsStore(self._sessions).set_status(user_id, job_id, status,
+                                                                  backwards=False) else None
 
     def _profile_skills(self, session: Session, user_id: int) -> set[str]:
         profile = load_profile(session, user_id)

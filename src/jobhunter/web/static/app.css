@@ -263,3 +263,13 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .skillbar-label { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin-bottom: 4px; }
 .skillbars .meter { margin: 0; height: 8px; }
+
+/* Application tracker (Applied tab) */
+.tracker { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; margin: 0 0 12px; }
+.tracker select, .tracker input[type=text] { padding: 8px 10px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.badge.stage-interviewing { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.badge.stage-offer { background: color-mix(in srgb, var(--ok) 26%, transparent); color: var(--ok); }
+.badge.stage-rejected { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+@media (max-width: 560px) { .tracker { grid-template-columns: 1fr auto; }
+  .tracker input[type=text] { grid-column: 1 / -1; grid-row: 2; } }

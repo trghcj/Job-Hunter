@@ -125,7 +125,7 @@ def _deliver(session: Session, user_id: int, digest, now, run_source: str = "ema
     from jobhunter.notify import email_resend
     from jobhunter.notify.email_gmail import GMAIL_LIMITS, GMAIL_PROVIDER
     from jobhunter.notify.email_resend import DeliveryResult, deliver_digest
-    from jobhunter.pipeline import mark_emailed
+    from jobhunter.pipeline import followups, mark_emailed
     from jobhunter.usage import DbBudget
 
     sender, problem = _digest_sender(session, user_id)
@@ -138,6 +138,7 @@ def _deliver(session: Session, user_id: int, digest, now, run_source: str = "ema
             digest, sender, _recipients(session, user_id), budget, now,
             mark=lambda ids: mark_emailed(session, user_id, ids, now),
             links=_action_links(get_settings(), user_id),
+            followups=followups(session, user_id, now),
         )
     session.add(Run(
         source=run_source, started_at=now, finished_at=datetime.now(UTC),

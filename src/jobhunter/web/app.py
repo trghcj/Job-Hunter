@@ -29,6 +29,7 @@ from jobhunter.extension_tokens import label_from_user_agent
 from jobhunter.insights import skill_gaps
 from jobhunter.llm.client import LLMClient
 from jobhunter.notify.email_resend import IST
+from jobhunter.pipeline import APPLIED_STAGES
 from jobhunter.profile import MAX_PDF_BYTES, ProfileError
 from jobhunter.settings import Settings, get_settings
 from jobhunter.sources.catalog import SOURCE_LABELS
@@ -446,6 +447,22 @@ def create_app(
             return Response("Job not found.", status_code=404)
         tab = str(data.get("tab", "matches"))
         return _see_other(f"/?tab={tab if tab in TABS else 'matches'}")
+
+    @app.post("/jobs/{job_id}/track")
+    async def track_job(request: Request, job_id: int):
+        """Applied tab: move a job on (interviewing, offer, rejected) and keep a note."""
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        stage = str(data.get("stage", ""))
+        if stage not in APPLIED_STAGES:
+            return Response("Unknown stage.", status_code=404)
+        # Only a real change of stage moves the date (it times the follow-up reminders).
+        if stage != data.get("current") and not jobs_store.set_status(user.id, job_id, stage):
+            return Response("Job not found.", status_code=404)
+        if not jobs_store.set_note(user.id, job_id, str(data.get("note", ""))):
+            return Response("Job not found.", status_code=404)
+        return _see_other("/?tab=applied")
 
     # ---- "Not interested" on My jobs, with the same optional reasons as the email
 

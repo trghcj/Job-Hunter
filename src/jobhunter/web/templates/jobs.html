@@ -59,9 +59,9 @@
   <p class="meta">{{ c.company }}{% if c.location_text %} · {{ c.location_text }}{% endif %}
     {% if c.work_mode != "unknown" %} · {{ c.work_mode }}{% endif %}
     · {{ c.source }}{% if c.posted_at %} · posted {{ c.posted_at | ist("%d %b") }}{% endif %}
-    {% if c.status in ("saved", "applied") %}<span class="badge">{{ c.status }}</span>{% endif %}</p>
-  {% if c.status_at and c.status in ("saved", "applied") and tab != "matches" %}
-  <p class="when">{{ c.status|capitalize }} {{ c.status_at|days_ago }}</p>
+    {% if c.status not in ("new", "hidden") %}<span class="badge stage-{{ c.status }}">{{ c.status }}</span>{% endif %}</p>
+  {% if c.status_at and c.status not in ("new", "hidden") and tab != "matches" %}
+  <p class="when">{{ c.status|capitalize }}{% if c.status in ("saved", "applied") %} {% else %} · updated {% endif %}{{ c.status_at|days_ago }}</p>
   {% endif %}
   {% if c.level %}
   {% set pct = ((c.score or 0) * 100)|round|int %}
@@ -72,8 +72,23 @@
     {% if c.ai_fit %}<span class="badge ai" title="Gemini rated this job {{ c.ai_fit }} out of 5; the reason below is Gemini's">✦ Gemini {{ c.ai_fit }}/5</span>{% endif %}
     <span class="pct">{{ pct }}% match</span> · {{ c.reason }}</p>
   {% endif %}
+  {% if tab == "applied" %}
+  <form method="post" action="/jobs/{{ c.job_id }}/track" class="tracker">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="current" value="{{ c.status }}">
+    <label class="sr" for="stage-{{ c.job_id }}">Stage</label>
+    <select id="stage-{{ c.job_id }}" name="stage">
+      {% for value in ("applied", "interviewing", "offer", "rejected") %}
+      <option value="{{ value }}"{% if c.status == value %} selected{% endif %}>{{ value|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <label class="sr" for="note-{{ c.job_id }}">Note</label>
+    <input type="text" id="note-{{ c.job_id }}" name="note" maxlength="500" value="{{ c.note or '' }}" placeholder="Note, e.g. HR call on Friday">
+    <button type="submit" class="secondary">Save</button>
+  </form>
+  {% endif %}
   <div class="actions">
-    {% for value, label in (("saved", "Save"), ("applied", "Applied")) %}
+    {% for value, label in (("saved", "Save"), ("applied", "Applied")) if tab != "applied" %}
     {% if c.status != value %}
     <form method="post" action="/jobs/{{ c.job_id }}/status">
       <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -39,6 +39,9 @@ Daily run: GitHub Actions. LLM via an LLMClient interface (Gemini default).
 - A user's digest goes from their own Gmail (notify/email_gmail.py, the saved app password)
   only when they tick "Send my daily digest from this Gmail" (user setting digest_via_gmail,
   off by default). Send errors never include the password or the server's reply.
+- Tracker stages after applied (pipeline.APPLIED_STAGES) live in job_status.status, notes in
+  job_status.notes. Email links and the extension never move a job back to an earlier stage
+  (set_status(backwards=False)); follow-up reminders go out on India days 7 and 14.
 - Run `ruff check` and `pytest` before saying a task is done.
 - Keep functions small; add type hints; dedupe via jobs.dedupe_key.
 
