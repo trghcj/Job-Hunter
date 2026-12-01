@@ -105,3 +105,17 @@ def test_save_profile_text_and_options(client, store):
     assert store.profile.llm_review is False  # unticked box
     r = client.post("/profile/options", data={"csrf": token, "digest_fit": "bogus"})
     assert r.status_code == 400 and store.profile.digest_fit == "good"
+
+
+def test_weekly_progress_checkbox(client, store):
+    sign_in(client)
+    page = client.get("/settings").text
+    assert 'name="weekly_progress" value="1" checked' in page
+    assert "weekly progress email on Sundays" in page
+    token = page_csrf(client)
+    client.post("/profile/options", data={"csrf": token, "digest_fit": "good"})
+    assert store.profile.weekly_progress is False  # unticked box
+    assert 'name="weekly_progress" value="1">' in client.get("/settings").text
+    client.post("/profile/options", data={"csrf": token, "digest_fit": "good",
+                                          "weekly_progress": "1"})
+    assert store.profile.weekly_progress is True

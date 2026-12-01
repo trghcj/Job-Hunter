@@ -149,6 +149,8 @@ class JobStatus(Base):
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # When the job first reached an applied stage; later stage changes keep it (0012).
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Run(Base):

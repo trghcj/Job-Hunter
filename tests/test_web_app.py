@@ -128,10 +128,11 @@ class FakeStore:
         self.avoid = replace(self.avoid, **{kind: tuple(v for v in current if v != value)})
         return True
 
-    def save_profile_options(self, llm_review, digest_fit):
+    def save_profile_options(self, llm_review, digest_fit, weekly_progress=True):
         if digest_fit not in ("strong", "good", "all"):
             raise ValueError("Pick how many jobs to email you.")
-        self.profile = replace(self.profile, llm_review=llm_review, digest_fit=digest_fit)
+        self.profile = replace(self.profile, llm_review=llm_review, digest_fit=digest_fit,
+                               weekly_progress=weekly_progress)
 
     # ---- cover letter drafts (jobs 1 and 2 are visible)
     draft = None

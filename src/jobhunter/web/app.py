@@ -754,7 +754,8 @@ def create_app(
         store = store_factory(user.id)
         try:
             store.save_profile_options(data.get("llm_review") == "1",
-                                       str(data.get("digest_fit", "")))
+                                       str(data.get("digest_fit", "")),
+                                       data.get("weekly_progress") == "1")
         except ValueError as exc:
             return profile_error(request, user, store, str(exc))
         return _see_other("/settings?profile=options#profile")

@@ -258,6 +258,76 @@ def _maybe_heartbeat(session: Session, now: datetime, force: bool = False) -> bo
     return True
 
 
+def _gets_email(session: Session, user_id: int, owner: int, everyone: bool) -> bool:
+    """Same people as the daily digest: the owner, others from their own Gmail (or everyone
+    with your own sending domain), and only with a digest address."""
+    if not (user_id == owner or everyone or _wants_own_gmail(session, user_id)):
+        return False
+    return bool(_recipients(session, user_id))
+
+
+def _send_progress(session: Session, user_id: int, now: datetime) -> str | None:
+    """Email one user's week. Returns a problem, or None when sent or nothing to say."""
+    from jobhunter.notify import email_resend
+    from jobhunter.notify.email_gmail import GMAIL_LIMITS, GMAIL_PROVIDER
+    from jobhunter.notify.email_resend import LIMIT_REACHED, SendError
+    from jobhunter.progress import build_progress, week_progress
+    from jobhunter.usage import DbBudget
+
+    progress = week_progress(session, user_id, now)
+    if progress.empty:
+        return None
+    sender, problem = _digest_sender(session, user_id)
+    if sender is None:
+        return problem
+    provider = getattr(sender, "provider", email_resend.PROVIDER)
+    budget = DbBudget(session, {email_resend.PROVIDER: email_resend.LIMITS,
+                                GMAIL_PROVIDER: GMAIL_LIMITS})
+    if not budget.try_spend(provider):
+        return LIMIT_REACHED.get(provider, LIMIT_REACHED[email_resend.PROVIDER])
+    subject, html_body, text_body = build_progress(progress, now, get_settings().public_url)
+    try:
+        sender.send(_recipients(session, user_id), subject, html_body, text_body)
+    except SendError as exc:
+        return str(exc)
+    return None
+
+
+def send_weekly_progress(session: Session, now: datetime, force: bool = False,
+                         only: int | None = None) -> list[str]:
+    """On Sundays (India time), each user who gets the digest also gets their week in
+    numbers, once a week (overdue after 8 days), unless they turned it off on Settings.
+    Returns problems; one failure does not stop the rest."""
+    from sqlalchemy import select
+
+    from jobhunter.db import User
+    from jobhunter.notify.email_resend import IST
+    from jobhunter.notify.reports import heartbeat_due
+    from jobhunter.user_settings import get_user_setting, set_user_setting
+
+    today = now.astimezone(IST).date()
+    owner, everyone = _owner_id(session), _email_everyone(session)
+    problems: list[str] = []
+    for user_id in session.scalars(select(User.id).order_by(User.id)).all():
+        if only is not None and user_id != only:
+            continue
+        if not get_user_setting(session, user_id, "weekly_progress", True):
+            continue
+        last_raw = get_user_setting(session, user_id, "last_progress")
+        last = date.fromisoformat(last_raw) if last_raw else None
+        if not force and not heartbeat_due(last, today):
+            continue
+        if not _gets_email(session, user_id, owner, everyone):
+            continue
+        problem = _send_progress(session, user_id, now)
+        if problem:
+            who = "your" if user_id == owner else f"user {user_id}'s"
+            problems.append(f"{who} weekly progress email: {problem}")
+            continue
+        set_user_setting(session, user_id, "last_progress", today.isoformat())
+    return problems
+
+
 def _ran_today(session: Session, now: datetime) -> bool:
     from jobhunter.pipeline import ran_successfully_today
 
@@ -313,6 +383,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             _maybe_heartbeat(session, now)
         except Exception as exc:
             problems.append(f"weekly heartbeat: {type(exc).__name__}: {exc}")
+        try:
+            problems += send_weekly_progress(session, now)
+        except Exception as exc:
+            session.rollback()
+            problems.append(f"weekly progress: {type(exc).__name__}: {exc}")
     except (Exception, SystemExit) as exc:
         problems.append(f"run crashed: {type(exc).__name__}: {exc}")
         log.error("Run crashed: %s", type(exc).__name__)
@@ -332,6 +407,18 @@ def cmd_heartbeat(_: argparse.Namespace) -> int:
     if not sent:
         print("Heartbeat not sent: set RESEND_API_KEY and a digest recipient.", file=sys.stderr)
     return 0 if sent else 1
+
+
+def cmd_progress(_: argparse.Namespace) -> int:
+    """Send your own weekly progress email now (for testing); other users are not emailed."""
+    with _session() as session:
+        problems = send_weekly_progress(session, datetime.now(UTC), force=True,
+                                        only=_owner_id(session))
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if not problems:
+        print("weekly progress email sent (unless you turned it off or had nothing yet)")
+    return 1 if problems else 0
 
 
 def cmd_set_email(args: argparse.Namespace) -> int:
@@ -442,6 +529,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("test-email", help="send a sample digest").set_defaults(func=cmd_test_email)
     sub.add_parser("heartbeat", help="send the weekly heartbeat now").set_defaults(
         func=cmd_heartbeat
+    )
+    sub.add_parser("progress", help="send your weekly progress email now").set_defaults(
+        func=cmd_progress
     )
     sub.add_parser("rescore", help="find skills in older jobs and re-score everyone").set_defaults(
         func=cmd_rescore)

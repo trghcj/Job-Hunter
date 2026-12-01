@@ -189,11 +189,14 @@ class JobsStore:
                 if current in LATER_STAGES:
                     return True
             now = datetime.now(UTC)
+            applied = now if status in APPLIED_STAGES else None
             ins = insert(JobStatus).values(user_id=user_id, job_id=job_id, status=status,
-                                           updated_at=now)
+                                           updated_at=now, applied_at=applied)
+            changes = {"status": status, "updated_at": now}
+            if applied:  # the first time only (weekly progress counts applications)
+                changes["applied_at"] = func.coalesce(JobStatus.applied_at, applied)
             session.execute(ins.on_conflict_do_update(
-                index_elements=[JobStatus.user_id, JobStatus.job_id],
-                set_={"status": status, "updated_at": now}))
+                index_elements=[JobStatus.user_id, JobStatus.job_id], set_=changes))
             session.commit()
             return True
 

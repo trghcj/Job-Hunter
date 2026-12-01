@@ -23,3 +23,13 @@ def test_store_round_trip_feeds_the_pipeline(db_session):
 
     searches = load_active_searches(db_session, 1)
     assert searches[0].titles == ["Python Developer"] and searches[0].max_years == 2
+
+
+def test_weekly_progress_choice(db_session):
+    store = UserStore(sessionmaker(bind=db_session.get_bind()), 1)
+    store.load()
+    assert store.load_profile().weekly_progress is True  # on unless turned off
+    store.save_profile_options(False, "good", weekly_progress=False)
+    assert store.load_profile().weekly_progress is False
+    store.save_profile_options(False, "good", weekly_progress=True)
+    assert store.load_profile().weekly_progress is True
