@@ -306,3 +306,12 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
   color: var(--link); margin-left: 4px; }
 .follow-add { display: flex; gap: 8px; margin-top: 10px; }
 .follow-add input[type=text] { flex: 1; min-width: 0; }
+
+/* Salary view on Insights (feature 8) */
+.paybar { position: relative; height: 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 18%, transparent); }
+.paybar span { display: block; height: 100%; border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 55%, transparent); }
+.paybar i { position: absolute; top: -3px; width: 3px; height: 16px; margin-left: -1px;
+  border-radius: 2px; background: var(--ink); }
+.meta .pay { color: var(--ok); font-weight: 600; }

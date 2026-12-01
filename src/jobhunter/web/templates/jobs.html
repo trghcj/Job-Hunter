@@ -77,6 +77,7 @@
   </h2>
   <p class="meta">{{ c.company }}{% if c.followed %} <span class="badge follow">★ Following</span>{% endif %}{% if c.location_text %} · {{ c.location_text }}{% endif %}
     {% if c.work_mode != "unknown" %} · {{ c.work_mode }}{% endif %}
+    {% if c.salary_text %} · <span class="pay">{{ c.salary_text }}</span>{% endif %}
     · {{ c.source }}{% if c.posted_at %} · posted {{ c.posted_at | ist("%d %b") }}{% endif %}
     {% if c.status not in ("new", "hidden") %}<span class="badge stage-{{ c.status }}">{{ c.status }}</span>{% endif %}</p>
   {% if c.status_at and c.status not in ("new", "hidden") and tab != "matches" %}

@@ -36,6 +36,7 @@ from jobhunter.prep import FAILED as PREP_FAILED
 from jobhunter.profile import MAX_PDF_BYTES, ProfileError
 from jobhunter.referral import FAILED as REFERRAL_FAILED
 from jobhunter.referral import RELATION_LABELS
+from jobhunter.salary import format_lakh, salary_report
 from jobhunter.settings import Settings, get_settings
 from jobhunter.sources.catalog import SOURCE_LABELS
 from jobhunter.sources.watchlist import format_watchlist
@@ -64,6 +65,7 @@ def ist(value: datetime | None, fmt: str, missing: str = "") -> str:
 
 
 TEMPLATES.env.filters["ist"] = ist
+TEMPLATES.env.filters["lakh"] = format_lakh
 
 
 def days_ago(value: datetime | None, now: datetime | None = None) -> str:
@@ -436,11 +438,14 @@ def create_app(
         user, early = signed_in(request)
         if early:
             return early
-        profile = store_factory(user.id).load_profile()
+        store = store_factory(user.id)
+        profile = store.load_profile()
         report = skill_gaps(jobs_store.match_skills(user.id), profile.skills) \
             if profile.text else None
+        pay = salary_report(jobs_store.match_salaries(user.id), store.load().titles)
         return TEMPLATES.TemplateResponse(request, "insights.html", {
-            "csrf": _csrf(request), "user": user, "page": "insights", "report": report})
+            "csrf": _csrf(request), "user": user, "page": "insights", "report": report,
+            "pay": pay})
 
     @app.get("/", response_class=HTMLResponse)
     def my_jobs(request: Request):

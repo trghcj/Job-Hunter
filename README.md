@@ -29,6 +29,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **Search and sort** on every tab: type a company, city, title word or skill ("python pune" finds jobs matching both), and sort Matches by best fit, newest or company A–Z (Saved and Applied: recently updated, newest, company). Tabs and fit filters keep your search, and the link can be bookmarked.
 - **Follow companies:** **☆ Follow company** on any job card (or add a name on Settings). Their cards say **★ Following**, and their new matching jobs go to the top of your daily email marked *★ You follow this company*, even below your chosen fit level (they still have to pass your title, experience and city filters). Up to 50 companies; listed and removable on Settings.
 - **Insights:** skill gaps from your current matches, i.e. the skills they ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
+- **What these jobs pay** (on Insights): typical yearly pay for all your matching jobs, for each of your job titles and for your busiest cities, e.g. "Python Engineer · ₹9L–₹17L · median ₹12.5L · from 17 jobs". Built from jobs that list a salary in rupees (mostly Adzuna, some Naukri); each job counts at the middle of its range, junk values are dropped, and a line needs at least 3 salaries. Job cards show the salary too when a job lists one.
 - **Application tracker:** on the Applied tab, move each job through **Applied → Interviewing → Offer / Rejected** and keep a short note ("HR call on Friday"). Saved and Applied jobs say when ("Applied 3 days ago").
 - **Interview prep:** on any job's **Interview prep** page (linked from the Applied tab and the Draft page; starred while you're *Interviewing*), Gemini writes 8–10 questions the company is likely to ask (technical, your projects, HR) with talking points from your resume. Questions on things your resume doesn't show are marked *Not on your resume*, with an honest way to answer. 5 a day per person.
 - **Ask for a referral:** from a Saved or Applied job, pick how you know the person (no connection, same college, former colleague, friend) and Gemini writes a LinkedIn connection note (300 characters at most, with a live counter) and a short follow-up message asking for a referral, from your resume. Edit, copy and send it yourself; JobHunter never sends anything on LinkedIn. 5 a day per person.
@@ -191,6 +192,7 @@ src/jobhunter/
   notify/              digest email (Resend or Gmail), failure alerts, weekly heartbeat
   progress.py          weekly progress email: applied, interviews, response rate, top gap
   follow.py            companies you follow, pinned to the top of the digest
+  salary.py            typical pay for your titles and cities from listed salaries
   web/                 FastAPI app: pages, templates, styles, extension API, Google sign-in
 extension/             Chrome extension: page readers, bubble, popup, tests
 alembic/               database migrations
