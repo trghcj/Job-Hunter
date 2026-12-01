@@ -344,3 +344,30 @@ def test_applied_at_set_once(db_session):
     s.set_status(a, ids["B"], "interviewing")  # straight to a later stage counts as applied
     db_session.expire_all()
     assert applied_at(ids["B"]) is not None
+
+
+# ---- salaries of the user's matching jobs (salary view)
+
+def test_match_salaries(db_session):
+    from sqlalchemy import update
+
+    from jobhunter.db import Job, JobScore
+
+    a, b = user(db_session, 1), user(db_session, 2)
+    jobs = [raw(company=c) for c in ("Paid", "Saved", "Hidden", "Failed", "NoPay")]
+    run_pipeline(db_session, [FakeAdapter("fake", jobs)], [], now=NOW)
+    s = store(db_session)
+    ids = {c.company: c.job_id for c in s.list(a, "matches")}
+    for company in ("Paid", "Saved", "Hidden", "Failed"):
+        db_session.execute(update(Job).where(Job.id == ids[company])
+                           .values(salary_text=f"₹5L a year {company}"))
+    db_session.execute(update(JobScore).where(JobScore.user_id == a,
+                                              JobScore.job_id == ids["Failed"])
+                       .values(passed_filters=False))
+    db_session.commit()
+    s.set_status(a, ids["Saved"], "applied")  # tracked jobs still count
+    s.set_status(a, ids["Hidden"], "hidden")
+    got = sorted(s.match_salaries(a))
+    assert got == [("Backend Engineer", "Pune", "₹5L a year Paid"),
+                   ("Backend Engineer", "Pune", "₹5L a year Saved")]
+    assert len(s.match_salaries(b)) == 4  # b hid nothing and all passed b's filters

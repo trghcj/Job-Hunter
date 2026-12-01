@@ -40,6 +40,7 @@ class JobCard:
     ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
     note: str | None = None  # the user's own note (tracker)
     followed: bool = False  # the user follows this company (set by the web layer)
+    salary_text: str | None = None  # as the job lists it
 
 
 # Matches can show only jobs at a level or better, or only the ones Gemini reviewed.
@@ -85,6 +86,7 @@ def _search_and_sort(stmt: Select, q: str | None, sort: str | None) -> Select:
 
 
 SkillLists = list[list[str] | None]  # each match's skills (inside the classes, `list` is a method)
+SalaryRows = list[tuple[str, str | None, str]]  # (title, city, salary text) per job
 
 
 class JobsView(Protocol):
@@ -93,6 +95,7 @@ class JobsView(Protocol):
     def counts(self, user_id: int) -> dict[str, int]: ...
     def new_today(self, user_id: int) -> int: ...
     def match_skills(self, user_id: int) -> SkillLists: ...
+    def match_salaries(self, user_id: int) -> SalaryRows: ...
     def set_status(self, user_id: int, job_id: int, status: str,
                    backwards: bool = True) -> bool: ...
     def set_note(self, user_id: int, job_id: int, note: str) -> bool: ...
@@ -103,7 +106,7 @@ def _card(job: Job, status: str | None, score: float | None, reason: str | None,
     level = level_of(score) if reason and score is not None else None
     return JobCard(job.id, job.title, job.company, job.location_text, job.work_mode or "unknown",
                    job.source, job.posted_at, job.url, status or "new", score, level, reason,
-                   status_at, ai_fit, note)
+                   status_at, ai_fit, note, salary_text=job.salary_text)
 
 
 COLUMNS = (Job, JobStatus.status, JobScore.final_score, JobScore.fit_reason,
@@ -164,6 +167,19 @@ class JobsStore:
             matches = _tab_query(session, user_id, "matches").order_by(None).subquery()
             return [skills for skills in session.scalars(
                 select(Job.skills).join(matches, Job.id == matches.c.id))]
+
+    def match_salaries(self, user_id: int) -> SalaryRows:
+        """Every job that passed this user's filters and lists a salary, whatever its age
+        or tracker stage, except the ones they hid (for the salary view)."""
+        with self._sessions() as session:
+            stmt = (select(Job.title, Job.city, Job.salary_text)
+                    .join(JobScore, and_(JobScore.job_id == Job.id,
+                                         JobScore.user_id == user_id))
+                    .outerjoin(JobStatus, status_join(user_id))
+                    .where(JobScore.passed_filters.is_(True), visible_to(user_id),
+                           Job.salary_text.is_not(None),
+                           or_(JobStatus.status.is_(None), JobStatus.status != "hidden")))
+            return [tuple(row) for row in session.execute(stmt)]
 
     def new_today(self, user_id: int) -> int:
         """Matches first seen since midnight India time (the greeting on My jobs)."""

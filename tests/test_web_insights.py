@@ -82,3 +82,36 @@ def test_skill_names_escaped(client, jobs):
 def test_insights_needs_sign_in(client):
     r = client.get("/insights", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/login"
+
+
+# ---- what these jobs pay (salary view)
+
+PAY = [("Python Developer", "Pune", f"₹{n}L a year") for n in (4, 6, 8, 10)] + [
+    ("Backend Engineer", "Bengaluru", "₹12L a year"), ("Dev", None, "$5k/month")]
+
+
+def test_salary_card(client, store, jobs):
+    store.form = replace(store.form, titles=["Python Developer"])
+    jobs.salaries = PAY
+    sign_in(client)
+    page = client.get("/insights").text
+    assert "What these jobs pay" in page
+    assert "All your matching jobs" in page and "median ₹8L" in page
+    assert "₹6L–₹10L" in page and "from 5 jobs" in page  # middle half of 4, 6, 8, 10, 12
+    assert "Python Developer" in page and "Pune" in page
+    assert "5 of 6 listed salaries" in page  # the dollar one is left out
+
+
+def test_salary_card_without_enough_data(client, jobs):
+    jobs.salaries = PAY[:2]
+    sign_in(client)
+    page = client.get("/insights").text
+    assert "What these jobs pay" in page and "Not enough salaries yet" in page
+
+
+def test_salary_card_shown_without_a_resume(client, store, jobs):
+    store.profile = replace(store.profile, text="", skills=())
+    jobs.salaries = PAY
+    sign_in(client)
+    page = client.get("/insights").text
+    assert "Upload your resume first" in page and "median ₹8L" in page

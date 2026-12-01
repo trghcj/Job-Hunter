@@ -2,8 +2,9 @@
 {% block title %}Insights · JobHunter{% endblock %}
 {% block body %}
 <h1>Insights</h1>
-<p class="lede">What your current matches ask for, compared with your resume. Worked out from
-  the jobs on My jobs → Matches, each skill counted once per job.</p>
+<p class="lede">What your current matches ask for, compared with your resume, and what jobs
+  like them pay. Skills are worked out from the jobs on My jobs → Matches, each counted once
+  per job.</p>
 
 {% if report is none %}
 <div class="card empty">
@@ -53,4 +54,35 @@
 </section>
 {% endif %}
 {% endif %}
+
+<section class="card" aria-labelledby="pay">
+  <h2 id="pay">What these jobs pay</h2>
+  {% if pay.overall %}
+  <p class="hint">From {{ pay.used }} of {{ pay.listed }} listed salaries in jobs that passed
+    your filters (Indian rupees a year, mostly from Adzuna). Each job counts at the middle of
+    its range; the bar is the typical range (the middle half), the mark is the median. Most
+    jobs don't list pay, so treat these as rough.</p>
+  {% set top = ([pay.overall] + pay.by_title|list + pay.by_city|list)|map(attribute="high")|max %}
+  {% macro pay_line(g) %}
+  <li>
+    <div class="skillbar-label"><b>{{ g.label }}</b>
+      <span class="hint">{{ g.low|lakh }}–{{ g.high|lakh }} · median {{ g.median|lakh }} · from {{ g.jobs }} jobs</span></div>
+    <div class="paybar"><span style="margin-left: {{ (g.low * 100 / top)|round|int }}%; width: {{ ((g.high - g.low) * 100 / top)|round|int }}%"></span><i style="left: {{ (g.median * 100 / top)|round|int }}%"></i></div>
+  </li>
+  {% endmacro %}
+  <ol class="skillbars">{{ pay_line(pay.overall) }}</ol>
+  {% if pay.by_title %}
+  <h3 class="avoid-head">By your job titles</h3>
+  <ol class="skillbars">{% for g in pay.by_title %}{{ pay_line(g) }}{% endfor %}</ol>
+  {% endif %}
+  {% if pay.by_city %}
+  <h3 class="avoid-head">By city</h3>
+  <ol class="skillbars">{% for g in pay.by_city %}{{ pay_line(g) }}{% endfor %}</ol>
+  {% endif %}
+  {% else %}
+  <p class="hint">Not enough salaries yet: {{ pay.used }} of your matching jobs list a usable
+    yearly salary, and a range needs at least 3. Most jobs don't list pay; more arrive with
+    each daily run.</p>
+  {% endif %}
+</section>
 {% endblock %}

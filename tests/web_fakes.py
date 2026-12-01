@@ -81,5 +81,8 @@ class NoJobs:
     def match_skills(self, user_id):
         return []
 
+    def match_salaries(self, user_id):
+        return []
+
     def set_status(self, user_id, job_id, status):
         return False

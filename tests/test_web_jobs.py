@@ -47,6 +47,11 @@ class FakeJobs:
     def match_skills(self, user_id):
         return self.skills
 
+    salaries: list = []
+
+    def match_salaries(self, user_id):
+        return self.salaries
+
     notes: list = []
 
     def set_note(self, user_id, job_id, note):
@@ -406,3 +411,10 @@ def test_no_results_for_a_search(client, jobs):
     sign_in(client)
     page = client.get("/?q=rust").text
     assert "No jobs match" in page and "rust" in page and "No matches yet" not in page
+
+
+def test_card_shows_salary_when_listed(client, jobs):
+    jobs.cards["matches"] = [replace(card(1), salary_text="₹4.2L–₹6.2L a year"), card(2)]
+    sign_in(client)
+    page = client.get("/").text
+    assert page.count("₹4.2L–₹6.2L a year") == 1
