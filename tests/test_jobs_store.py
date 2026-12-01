@@ -315,3 +315,32 @@ def test_unknown_sort_keeps_default_order(db_session):
 def test_search_backslash_is_literal(db_session):
     a, s = _searchable(db_session)
     assert s.list(a, "matches", q="\\") == []
+
+
+# ---- when a job was first applied to (weekly progress)
+
+def test_applied_at_set_once(db_session):
+    from sqlalchemy import select
+
+    from jobhunter.db import JobStatus
+
+    a = user(db_session, 1)
+    run_pipeline(db_session, [FakeAdapter("fake", [raw(company=c) for c in "AB"])], [], now=NOW)
+    s = store(db_session)
+    ids = {c.company: c.job_id for c in s.list(a, "matches")}
+    applied_at = lambda job_id: db_session.scalar(  # noqa: E731
+        select(JobStatus.applied_at).where(JobStatus.user_id == a, JobStatus.job_id == job_id))
+    s.set_status(a, ids["A"], "saved")
+    db_session.expire_all()
+    assert applied_at(ids["A"]) is None
+    s.set_status(a, ids["A"], "applied")
+    db_session.expire_all()
+    first = applied_at(ids["A"])
+    assert first is not None
+    s.set_status(a, ids["A"], "interviewing")
+    s.set_status(a, ids["A"], "offer")
+    db_session.expire_all()
+    assert applied_at(ids["A"]) == first  # moving on keeps the first date
+    s.set_status(a, ids["B"], "interviewing")  # straight to a later stage counts as applied
+    db_session.expire_all()
+    assert applied_at(ids["B"]) is not None

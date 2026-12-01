@@ -47,6 +47,9 @@ Daily run: GitHub Actions. LLM via an LLMClient interface (Gemini default).
 - Tracker stages after applied (pipeline.APPLIED_STAGES) live in job_status.status, notes in
   job_status.notes. Email links and the extension never move a job back to an earlier stage
   (set_status(backwards=False)); follow-up reminders go out on India days 7 and 14.
+- job_status.applied_at is set once, when a job first reaches an applied stage. The weekly
+  progress email (progress.py) goes on Sundays (IST) to users who get the digest, once a
+  week (user setting last_progress), unless they untick weekly_progress on Settings.
 - Run `ruff check` and `pytest` before saying a task is done.
 - Keep functions small; add type hints; dedupe via jobs.dedupe_key.
 

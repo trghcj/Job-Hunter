@@ -101,6 +101,8 @@
       {% endfor %}
     </select>
     <p class="hint">My jobs still shows every match, best fit first.</p>
+    <label class="check"><input type="checkbox" name="weekly_progress" value="1"{% if profile.weekly_progress %} checked{% endif %}> Send me a weekly progress email on Sundays</label>
+    <p class="hint">Your week in numbers: jobs applied to, interviews, response rate and the skill your matches ask for most. Sent the same way as your daily email.</p>
     <p><button type="submit" class="secondary">Save choices</button></p>
   </form>
 </div>

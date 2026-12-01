@@ -19,6 +19,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **A short digest every morning** (about 7:45 AM IST) with only new jobs, best fits first, at the fit level you choose (strong only, good and up, or all).
 - **One-tap actions.** Each job has **Save**, **Applied** and **Not interested** links that work without signing in. Each link is signed for you and that one job, and email link scanners cannot trigger it.
 - **From your own Gmail if you like.** Without a sending domain, anyone can still get their digest by ticking *Send my daily digest from this Gmail*.
+- **Your week in numbers, on Sundays.** A short progress email: jobs you applied to this week and so far, how many moved to interview or offer, your response rate ("50%, 6 of 12 heard back"), new matches, and the skill your matches ask for most that you lack. A nudge when you didn't apply ("You have 4 saved jobs. Pick one to apply to this week."). Sent the same way as your daily email, once a week; turn it off on Settings.
 - **Never silent.** You get a failure alert email when something breaks, and a weekly "still alive" summary.
 
 ### My jobs (web app)
@@ -65,7 +66,7 @@ GitHub Actions (daily 7:43 IST, backups 9:13 and 11:43 IST)
         6. fit score from each user's resume ...... optional Gemini review of the top 10
         7. pick the best unsent matches ........... digest
         8. email each digest, mark jobs as sent ... Resend, or the user's own Gmail
-        9. on problems: alert email; on Sundays: weekly heartbeat
+        9. on problems: alert email; on Sundays: weekly heartbeat and progress emails
 
 Web app (FastAPI on Render) ──reads/writes──▶ the same PostgreSQL tables
 Chrome extension ──bearer token──▶ /api/v1 on the web app
@@ -163,7 +164,7 @@ Python 3.12 · SQLAlchemy 2 + Alembic · PostgreSQL (Supabase) · httpx · pydan
 ```
 src/jobhunter/
   __main__.py          CLI: migrate, run, set-titles, set-email, test-email, heartbeat,
-                       rescore, make-owner
+                       progress, rescore, make-owner
   settings.py          secrets from environment / .env
   db.py                SQLAlchemy models and engine (with connect retry)
   models.py            RawJob: the one format every source returns
@@ -187,6 +188,7 @@ src/jobhunter/
   matching/            filters.py (hard filters), skills.py (skill list), fit.py (fit score)
   llm/                 LLMClient interface, prompts, strict reply checks, Gemini client
   notify/              digest email (Resend or Gmail), failure alerts, weekly heartbeat
+  progress.py          weekly progress email: applied, interviews, response rate, top gap
   web/                 FastAPI app: pages, templates, styles, extension API, Google sign-in
 extension/             Chrome extension: page readers, bubble, popup, tests
 alembic/               database migrations
@@ -249,6 +251,7 @@ Running `run` twice sends the digest once; the second run reports `no new jobs, 
 | `set-email ADDRESS...` | Sets the digest recipients. |
 | `test-email` | Sends a one-job sample digest. |
 | `heartbeat` | Sends the weekly summary now. |
+| `progress` | Sends your own weekly progress email now (nobody else's). |
 | `rescore` | Finds skills in jobs saved earlier and re-scores everyone's jobs. Run once after upgrading. |
 | `make-owner [--apply]` | If you first signed in before `OWNER_EMAIL` was set, makes that account the owner: keeps the placeholder's emailed marks, private jobs and missing settings, then deletes the placeholder. Shows what would change unless `--apply` is given. |
 

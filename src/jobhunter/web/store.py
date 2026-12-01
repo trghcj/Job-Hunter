@@ -103,6 +103,7 @@ class ProfileView:
     llm_review: bool
     digest_fit: str
     updated_at: str | None
+    weekly_progress: bool = True  # the Sunday progress email (on unless turned off)
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,8 @@ class SettingsStore(Protocol):
     def load_profile(self) -> ProfileView: ...
     def save_profile_text(self, text: str) -> None: ...
     def upload_resume(self, data: bytes) -> None: ...
-    def save_profile_options(self, llm_review: bool, digest_fit: str) -> None: ...
+    def save_profile_options(self, llm_review: bool, digest_fit: str,
+                             weekly_progress: bool = True) -> None: ...
     def load_draft(self, job_id: int) -> DraftView | None: ...
     def make_draft(self, job_id: int, client: LLMClient) -> None: ...
     def save_letter(self, job_id: int, letter: str, summary: str | None = None) -> bool: ...
@@ -277,7 +279,9 @@ class UserStore:
             return ProfileView(saved.text if saved else "", saved.skills if saved else (),
                                profile.get_flag(session, self.user_id),
                                profile.digest_fit(session, self.user_id),
-                               saved.updated_at if saved else None)
+                               saved.updated_at if saved else None,
+                               bool(get_user_setting(session, self.user_id,
+                                                     "weekly_progress", True)))
 
     def save_profile_text(self, text: str) -> None:
         with self._sessions() as session:
@@ -288,12 +292,14 @@ class UserStore:
         """Raises profile.ProfileError with a message for the user. The PDF is not kept."""
         self.save_profile_text(profile.pdf_text(data))
 
-    def save_profile_options(self, llm_review: bool, digest_fit: str) -> None:
+    def save_profile_options(self, llm_review: bool, digest_fit: str,
+                             weekly_progress: bool = True) -> None:
         if digest_fit not in LEVEL_MIN:
             raise ValueError("Pick how many jobs to email you.")
         with self._sessions() as session:
             set_user_setting(session, self.user_id, "llm_review", bool(llm_review))
             set_user_setting(session, self.user_id, "digest_fit", digest_fit)
+            set_user_setting(session, self.user_id, "weekly_progress", bool(weekly_progress))
 
     # ---- Gmail account (password is write-only from the page's point of view)
 
