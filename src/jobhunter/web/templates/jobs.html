@@ -11,14 +11,30 @@
 
 <nav class="tabs" aria-label="Job lists">
   {% for t in tabs %}
-  <a href="/?tab={{ t }}" {% if t == tab %}aria-current="page" class="current"{% endif %}>{{ t|capitalize }} <span class="count">{{ counts[t] }}</span></a>
+  <a href="{{ jobs_url(t, q=q) }}" {% if t == tab %}aria-current="page" class="current"{% endif %}>{{ t|capitalize }} <span class="count">{{ counts[t] }}</span></a>
   {% endfor %}
 </nav>
+
+<form method="get" action="/" class="search" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  {% if fit %}<input type="hidden" name="fit" value="{{ fit }}">{% endif %}
+  <label class="sr" for="q">Search</label>
+  <input type="search" id="q" name="q" value="{{ q }}" maxlength="100"
+         placeholder="Search title, company, city or skill">
+  <label class="sr" for="sort">Sort</label>
+  <select id="sort" name="sort">
+    {% for value, label in sorts %}
+    <option value="{{ value }}"{% if sort == value or (not sort and loop.first) %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="secondary">Search</button>
+  {% if q or sort %}<a href="{{ jobs_url(tab, fit) }}" class="clear">Clear</a>{% endif %}
+</form>
 
 {% if tab == "matches" and has_profile %}
 <nav class="chips" aria-label="Filter by fit">
   {% for value, label in ((None, "All"), ("strong", "Strong fit"), ("good", "Good fit & up"), ("ai", "✦ AI picks")) %}
-  <a href="/?tab=matches{% if value %}&amp;fit={{ value }}{% endif %}"{% if fit == value %} aria-current="true"{% endif %}>{{ label }}</a>
+  <a href="{{ jobs_url("matches", value, q, sort) }}"{% if fit == value %} aria-current="true"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>
 {% endif %}
@@ -30,7 +46,10 @@
 {% if not cards %}
 <div class="card empty">
   <img src="/static/logo.svg" alt="" width="56" height="56">
-  {% if tab == "matches" and fit == "ai" %}
+  {% if q %}
+  <h2>No jobs match “{{ q }}”</h2>
+  <p>Try fewer or shorter words: a company, a city or one skill. <a href="{{ jobs_url(tab, fit) }}">Clear search</a></p>
+  {% elif tab == "matches" and fit == "ai" %}
   <h2>No AI picks yet</h2>
   <p>Gemini reviews your 10 best new jobs in each daily run when <b>Let Gemini review my top 10 jobs each day</b> is ticked on <a href="/settings#profile">Settings</a>. <a href="/?tab=matches">Show all matches</a></p>
   {% elif tab == "matches" and fit %}

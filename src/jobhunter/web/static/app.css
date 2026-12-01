@@ -78,7 +78,7 @@ h2 { font-size: 18px; margin: 0 0 12px; }
 /* forms */
 label { display: block; font-weight: 650; margin: 14px 0 6px; }
 .hint { color: var(--muted); font-size: 14px; font-weight: 400; }
-input[type=text], input[type=number], input[type=password], input[type=email], textarea,
+input[type=text], input[type=search], input[type=number], input[type=password], input[type=email], textarea,
 select {
   width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
   background: var(--field); color: var(--ink); font: inherit;
@@ -291,3 +291,12 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .referral-write { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .referral-write label { width: 100%; }
 .referral-write select { width: auto; min-width: 220px; }
+
+/* Search and sort on My jobs (feature 5) */
+.search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.search input[type=search] { flex: 1 1 240px; min-width: 0; }
+.search select { width: auto; flex: 0 0 auto; }
+.search .clear { font-size: 14px; }
+@media (max-width: 560px) {
+  .search input[type=search] { flex-basis: 100%; }
+  .search select { flex: 1 1 auto; } }

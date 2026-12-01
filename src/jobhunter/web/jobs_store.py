@@ -45,12 +45,50 @@ class JobCard:
 FIT_FILTERS = ("strong", "good", "ai")
 
 
+# Sort choices per tab; the first is the default (best fit / most recently changed).
+SORTS = {"matches": ("best", "newest", "company"),
+         "saved": ("recent", "newest", "company"),
+         "applied": ("recent", "newest", "company")}
+MAX_QUERY = 100
+MAX_WORDS = 5
+
+
+def search_words(q: str | None) -> list[str]:
+    """At most MAX_WORDS words from the search box (MAX_QUERY characters)."""
+    return (q or "")[:MAX_QUERY].split()[:MAX_WORDS]
+
+
+def _like(word: str) -> str:
+    """An ILIKE pattern that matches `word` literally anywhere (% and _ are not wildcards)."""
+    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def _matches_word(word: str):
+    pattern = _like(word)
+    return or_(Job.title.ilike(pattern, escape="\\"), Job.company.ilike(pattern, escape="\\"),
+               Job.location_text.ilike(pattern, escape="\\"),
+               func.array_to_string(Job.skills, " ").ilike(pattern, escape="\\"))
+
+
+def _search_and_sort(stmt: Select, q: str | None, sort: str | None) -> Select:
+    for word in search_words(q):
+        stmt = stmt.where(_matches_word(word))
+    if sort == "newest":
+        return stmt.order_by(None).order_by(Job.posted_at.desc().nulls_last(),
+                                             Job.first_seen_at.desc(), Job.id.desc())
+    if sort == "company":
+        return stmt.order_by(None).order_by(func.lower(Job.company), func.lower(Job.title),
+                                             Job.id)
+    return stmt
+
+
 SkillLists = list[list[str] | None]  # each match's skills (inside the classes, `list` is a method)
 
 
 class JobsView(Protocol):
-    def list(self, user_id: int, tab: str, limit: int = 100,
-             fit: str | None = None) -> list[JobCard]: ...
+    def list(self, user_id: int, tab: str, limit: int = 100, fit: str | None = None,
+             q: str | None = None, sort: str | None = None) -> list[JobCard]: ...
     def counts(self, user_id: int) -> dict[str, int]: ...
     def new_today(self, user_id: int) -> int: ...
     def match_skills(self, user_id: int) -> SkillLists: ...
@@ -103,10 +141,13 @@ class JobsStore:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._sessions = session_factory
 
-    def list(self, user_id: int, tab: str, limit: int = 100,
-             fit: str | None = None) -> list[JobCard]:
+    def list(self, user_id: int, tab: str, limit: int = 100, fit: str | None = None,
+             q: str | None = None, sort: str | None = None) -> list[JobCard]:
+        """One tab's jobs; `q` keeps jobs whose title, company, place or skills contain
+        every word, and `sort` is one of SORTS[tab] (anything else keeps the default)."""
         with self._sessions() as session:
-            stmt = _tab_query(session, user_id, tab, fit).limit(limit)
+            stmt = _search_and_sort(_tab_query(session, user_id, tab, fit), q, sort)
+            stmt = stmt.limit(limit)
             return [_card(*row) for row in session.execute(stmt)]
 
     def counts(self, user_id: int) -> dict[str, int]:

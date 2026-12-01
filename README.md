@@ -25,6 +25,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **A friendly home page:** "Good morning, Asha · 3 new matches today", using your first name and India time.
 - **A fit meter on every match:** a colored bar and percentage, and a colored card edge (green strong, marigold good, grey weak).
 - **Tabs with counts** (Matches, Saved, Applied) and **fit filters** (All, Strong fit, Good fit & up).
+- **Search and sort** on every tab: type a company, city, title word or skill ("python pune" finds jobs matching both), and sort Matches by best fit, newest or company A–Z (Saved and Applied: recently updated, newest, company). Tabs and fit filters keep your search, and the link can be bookmarked.
 - **Insights:** skill gaps from your current matches, i.e. the skills they ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
 - **Application tracker:** on the Applied tab, move each job through **Applied → Interviewing → Offer / Rejected** and keep a short note ("HR call on Friday"). Saved and Applied jobs say when ("Applied 3 days ago").
 - **Interview prep:** on any job's **Interview prep** page (linked from the Applied tab and the Draft page; starred while you're *Interviewing*), Gemini writes 8–10 questions the company is likely to ask (technical, your projects, HR) with talking points from your resume. Questions on things your resume doesn't show are marked *Not on your resume*, with an honest way to answer. 5 a day per person.
