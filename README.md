@@ -25,6 +25,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **A friendly home page:** "Good morning, Asha · 3 new matches today", using your first name and India time.
 - **A fit meter on every match:** a colored bar and percentage, and a colored card edge (green strong, marigold good, grey weak).
 - **Tabs with counts** (Matches, Saved, Applied) and **fit filters** (All, Strong fit, Good fit & up).
+- **Insights:** skill gaps from your current matches, i.e. the skills they ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
 - **Follow-up dates:** Saved and Applied jobs say when ("Applied 3 days ago").
 - **Cover letter, resume summary and resume tips** for any job. In one request Gemini writes a 200–250 word letter, a 3–4 sentence resume summary aimed at that role (built from the skills and projects in your resume), and 3–5 tips. You can edit, save, copy or redo them (10 a day).
 - **Works on phones,** in light and dark mode. The gentle motion switches off when your device is set to reduce motion.

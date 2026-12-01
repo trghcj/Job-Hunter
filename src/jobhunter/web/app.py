@@ -26,6 +26,7 @@ from jobhunter.actions import ACTIONS, Action, TokenInvalid, action_key, read_to
 from jobhunter.avoid import REASONS
 from jobhunter.drafts import FAILED, DraftError, JobNotFound
 from jobhunter.extension_tokens import label_from_user_agent
+from jobhunter.insights import skill_gaps
 from jobhunter.llm.client import LLMClient
 from jobhunter.notify.email_resend import IST
 from jobhunter.profile import MAX_PDF_BYTES, ProfileError
@@ -407,6 +408,17 @@ def create_app(
     def full_page(request: Request):
         return notice(request, "JobHunter is full right now",
                       "It has reached its user limit. Please try again later.")
+
+    @app.get("/insights", response_class=HTMLResponse)
+    def insights_page(request: Request):
+        user, early = signed_in(request)
+        if early:
+            return early
+        profile = store_factory(user.id).load_profile()
+        report = skill_gaps(jobs_store.match_skills(user.id), profile.skills) \
+            if profile.text else None
+        return TEMPLATES.TemplateResponse(request, "insights.html", {
+            "csrf": _csrf(request), "user": user, "page": "insights", "report": report})
 
     @app.get("/", response_class=HTMLResponse)
     def my_jobs(request: Request):
