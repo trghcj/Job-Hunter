@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -41,7 +42,7 @@ from jobhunter.web.actions_store import DbActions, JobBrief
 from jobhunter.web.api import ApiGateway, DbApi, RateLimiter, api_router
 from jobhunter.web.firebase_auth import FirebaseVerifier, TokenError
 from jobhunter.web.forms import WORK_MODES, parse_admin_form, parse_form, parse_gmail_form
-from jobhunter.web.jobs_store import FIT_FILTERS, TABS, JobsStore, JobsView
+from jobhunter.web.jobs_store import FIT_FILTERS, MAX_QUERY, SORTS, TABS, JobsStore, JobsView
 from jobhunter.web.store import AdminStore, SettingsStore, UserStore
 
 log = logging.getLogger(__name__)
@@ -96,6 +97,16 @@ AVOID_GROUPS = (("companies", "Hidden companies"), ("cities", "Hidden cities"),
 LINK_EXPIRED = "This link has expired, open My jobs instead."
 ACTION_DONE = {"save": "Saved ✓", "applied": "Marked as applied ✓",
                "not_interested": "Hidden ✓"}
+SORT_LABELS = {"best": "Best fit", "recent": "Recently updated", "newest": "Newest",
+               "company": "Company A–Z"}
+
+
+def jobs_url(tab: str, fit: str | None = None, q: str = "", sort: str | None = None) -> str:
+    """A My jobs link that keeps the search; empty parts are left out."""
+    parts = {"tab": tab, "fit": fit, "q": q, "sort": sort}
+    return "/?" + urlencode({k: v for k, v in parts.items() if v})
+
+
 FIT_CHOICES = (("strong", "Strong fits only"), ("good", "Good and strong"),
                ("all", "Everything that passed"))
 PROFILE_NOTICES = {
@@ -433,11 +444,16 @@ def create_app(
         tab = tab if tab in TABS else "matches"
         fit = request.query_params.get("fit")
         fit = fit if tab == "matches" and fit in FIT_FILTERS else None
+        q = " ".join(request.query_params.get("q", "")[:MAX_QUERY].split())
+        sort = request.query_params.get("sort")
+        sort = sort if sort in SORTS[tab][1:] else None  # the first is the default order
         ctx = {"csrf": _csrf(request), "user": user, "page": "jobs", "tab": tab, "tabs": TABS,
-               "fit": fit, "counts": jobs_store.counts(user.id),
+               "fit": fit, "q": q, "sort": sort, "jobs_url": jobs_url,
+               "sorts": [(value, SORT_LABELS[value]) for value in SORTS[tab]],
+               "counts": jobs_store.counts(user.id),
                "hello": greeting(datetime.now(UTC), user.name),
                "new_today": jobs_store.new_today(user.id),
-               "cards": jobs_store.list(user.id, tab, fit=fit),
+               "cards": jobs_store.list(user.id, tab, fit=fit, q=q, sort=sort),
                "has_profile": bool(store_factory(user.id).load_profile().text)}
         return TEMPLATES.TemplateResponse(request, "jobs.html", ctx)
 

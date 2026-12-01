@@ -69,7 +69,7 @@ def page_csrf(client, path: str = "/settings") -> str:
 class NoJobs:
     """JobsView with nothing in it."""
 
-    def list(self, user_id, tab, limit=100, fit=None):
+    def list(self, user_id, tab, limit=100, fit=None, q=None, sort=None):
         return []
 
     def counts(self, user_id):

@@ -249,3 +249,69 @@ def test_email_link_and_extension_never_move_a_job_backwards(db_session):
     assert s.set_status(a, ids["A"], "hidden", backwards=False)  # Not interested still works
     assert s.set_status(a, ids["A"], "applied")  # the tracker itself may move it back
     assert s.list(a, "applied")[0].status == "applied"
+
+
+# ---- search and sort (feature 5)
+
+def _searchable(db_session):
+    a = user(db_session, 1)
+    jobs = [raw(company="Zeta Labs", location="Pune", description="Python, Django. 0-1 years",
+                days_ago=3),
+            raw(company="Acme", location="Bengaluru", description="Java, Spring. 0-1 years",
+                days_ago=1),
+            raw(company="beta_corp", location="Hyderabad", description="Go. 0-1 years",
+                days_ago=2)]
+    run_pipeline(db_session, [FakeAdapter("fake", jobs)], [], now=NOW)
+    return a, store(db_session)
+
+
+def test_search_by_company_city_and_skill(db_session):
+    a, s = _searchable(db_session)
+    names = lambda **kw: sorted(c.company for c in s.list(a, "matches", **kw))  # noqa: E731
+    assert names(q="zeta") == ["Zeta Labs"]
+    assert names(q="bengaluru") == ["Acme"]
+    assert names(q="DJANGO") == ["Zeta Labs"]  # a skill the job asks for
+    assert names(q="backend") == ["Acme", "Zeta Labs", "beta_corp"]  # title
+    assert names(q="  ") == ["Acme", "Zeta Labs", "beta_corp"]
+
+
+def test_search_words_must_all_match(db_session):
+    a, s = _searchable(db_session)
+    assert [c.company for c in s.list(a, "matches", q="java pune")] == []
+    assert [c.company for c in s.list(a, "matches", q="java acme")] == ["Acme"]
+
+
+def test_search_wildcards_are_literal(db_session):
+    a, s = _searchable(db_session)
+    assert s.list(a, "matches", q="%") == []
+    assert [c.company for c in s.list(a, "matches", q="a_c")] == ["beta_corp"]
+
+
+def test_sort_newest_and_company(db_session):
+    a, s = _searchable(db_session)
+    assert [c.company for c in s.list(a, "matches", sort="newest")] == [
+        "Acme", "beta_corp", "Zeta Labs"]
+    assert [c.company for c in s.list(a, "matches", sort="company")] == [
+        "Acme", "beta_corp", "Zeta Labs"]
+
+
+def test_search_and_sort_on_saved_tab(db_session):
+    a, s = _searchable(db_session)
+    ids = {c.company: c.job_id for c in s.list(a, "matches")}
+    for company in ("Zeta Labs", "Acme", "beta_corp"):  # Zeta saved first, beta_corp last
+        s.set_status(a, ids[company], "saved")
+    assert [c.company for c in s.list(a, "saved")] == ["beta_corp", "Acme", "Zeta Labs"]
+    assert [c.company for c in s.list(a, "saved", sort="company")] == [
+        "Acme", "beta_corp", "Zeta Labs"]
+    assert [c.company for c in s.list(a, "saved", q="hyderabad")] == ["beta_corp"]
+
+
+def test_unknown_sort_keeps_default_order(db_session):
+    a, s = _searchable(db_session)
+    assert [c.job_id for c in s.list(a, "matches", sort="evil;drop")] == [
+        c.job_id for c in s.list(a, "matches")]
+
+
+def test_search_backslash_is_literal(db_session):
+    a, s = _searchable(db_session)
+    assert s.list(a, "matches", q="\\") == []

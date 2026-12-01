@@ -26,9 +26,12 @@ class FakeJobs:
         self.asked = []
         self.fits = []
 
-    def list(self, user_id, tab, limit=100, fit=None):
+    searches: list = []
+
+    def list(self, user_id, tab, limit=100, fit=None, q=None, sort=None):
         self.asked.append((user_id, tab))
         self.fits.append(fit)
+        self.searches = self.searches + [(tab, q, sort)]
         return self.cards[tab]
 
     def counts(self, user_id):
@@ -356,3 +359,50 @@ def test_saved_and_applied_cards_link_to_referral(client, jobs):
     _applied(jobs, "interviewing")
     page = client.get("/?tab=applied").text
     assert 'href="/jobs/1/referral"' in page and "Ask for a referral" in page
+
+
+# ---- search and sort (feature 5)
+
+def test_search_form_on_every_tab(client, jobs):
+    sign_in(client)
+    for tab, default in (("matches", "Best fit"), ("saved", "Recently updated"),
+                         ("applied", "Recently updated")):
+        page = client.get(f"/?tab={tab}").text
+        assert '<form method="get" action="/" class="search"' in page
+        assert f'name="tab" value="{tab}"' in page and 'name="q"' in page
+        assert 'name="sort"' in page and default in page and "Newest" in page
+        assert "Company A–Z" in page
+
+
+def test_search_and_sort_reach_the_store(client, jobs):
+    sign_in(client)
+    client.get("/?tab=saved&q=python+pune&sort=company")
+    client.get("/?tab=matches&sort=recent")  # not a Matches sort: default
+    client.get("/?q=" + "x" * 300)
+    assert jobs.searches[0] == ("saved", "python pune", "company")
+    assert jobs.searches[1] == ("matches", "", None)
+    assert jobs.searches[2] == ("matches", "x" * 100, None)
+
+
+def test_search_kept_in_tab_and_chip_links(client, jobs, monkeypatch):
+    monkeypatch.setattr(FakeStore, "profile", replace(FakeStore.profile, text="Python"))
+    sign_in(client)
+    page = client.get("/?tab=matches&q=data%20eng&sort=newest").text
+    assert 'value="data eng"' in page
+    assert 'href="/?tab=saved&amp;q=data+eng"' in page  # tabs keep the words, not the sort
+    assert 'href="/?tab=matches&amp;fit=strong&amp;q=data+eng&amp;sort=newest"' in page
+    assert '<option value="newest" selected>' in page
+    assert 'href="/?tab=matches"' in page and "Clear" in page
+
+
+def test_search_value_escaped(client, jobs):
+    sign_in(client)
+    page = client.get('/?q="><script>x</script>').text
+    assert "<script>x</script>" not in page and "&#34;&gt;&lt;script&gt;" in page
+
+
+def test_no_results_for_a_search(client, jobs):
+    jobs.cards["matches"] = []
+    sign_in(client)
+    page = client.get("/?q=rust").text
+    assert "No jobs match" in page and "rust" in page and "No matches yet" not in page
