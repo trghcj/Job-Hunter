@@ -162,9 +162,9 @@ def test_new_today_counts_matches_first_seen_today(db_session):
                        .values(first_seen_at=NOW - timedelta(days=2)))
     db_session.commit()
     s = store(db_session)
-    assert s.new_today(a) == 2
+    assert s.new_today(a, now=NOW) == 2  # NOW: the jobs' own clock, even past midnight IST
     s.set_status(a, ids["A"], "hidden")  # hidden jobs are not news
-    assert s.new_today(a) == 1
+    assert s.new_today(a, now=NOW) == 1
 
 
 
@@ -371,3 +371,23 @@ def test_match_salaries(db_session):
     assert got == [("Backend Engineer", "Pune", "₹5L a year Paid"),
                    ("Backend Engineer", "Pune", "₹5L a year Saved")]
     assert len(s.match_salaries(b)) == 4  # b hid nothing and all passed b's filters
+
+
+def test_new_today_uses_the_given_clock(db_session):
+    """Counted against the given time, so a run that crosses midnight IST is not flaky."""
+    from sqlalchemy import update
+
+    from jobhunter.db import Job
+    from jobhunter.pipeline import ist_day_start
+
+    a = user(db_session, 1)
+    ids = _scored(db_session, a, {"A": (0.8, "x"), "B": (0.6, "x")})
+    yesterday = ist_day_start(NOW) - timedelta(days=1)  # midnight IST, a day ago
+    db_session.execute(update(Job).where(Job.id == ids["A"])
+                       .values(first_seen_at=yesterday + timedelta(hours=1)))
+    db_session.execute(update(Job).where(Job.id == ids["B"])
+                       .values(first_seen_at=yesterday - timedelta(hours=1)))
+    db_session.commit()
+    s = store(db_session)
+    assert s.new_today(a, now=yesterday + timedelta(hours=23, minutes=59)) == 1  # 11:59 PM
+    assert s.new_today(a, now=yesterday + timedelta(days=1, minutes=10)) == 0  # 12:10 AM
