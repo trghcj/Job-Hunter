@@ -335,3 +335,14 @@ def test_track_needs_sign_in_and_csrf(client, jobs):
     assert r.status_code == 303 and r.headers["location"] == "/login"
     sign_in(client)
     assert client.post("/jobs/1/track", data={"csrf": "x", "stage": "offer"}).status_code == 403
+
+
+def test_applied_cards_link_to_interview_prep(client, jobs):
+    sign_in(client)
+    assert "/jobs/1/prep" not in client.get("/").text  # Matches: Draft only
+    _applied(jobs, "applied")
+    page = client.get("/?tab=applied").text
+    assert 'href="/jobs/1/prep"' in page and "Interview prep" in page
+    assert 'class="prep-hot"' not in page
+    _applied(jobs, "interviewing")
+    assert 'class="prep-hot"' in client.get("/?tab=applied").text

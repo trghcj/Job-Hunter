@@ -7,6 +7,7 @@
   {% set link = view.url|safe_url %}
   {% if link %}<a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ view.title }}</a>
   {% else %}{{ view.title }}{% endif %} · {{ view.company }}
+  · <a href="/jobs/{{ job_id }}/prep">Interview prep</a>
 </p>
 
 {% if error %}<div class="msg bad" role="alert">{{ error }}</div>{% endif %}

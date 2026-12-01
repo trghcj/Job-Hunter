@@ -200,6 +200,29 @@ class DraftUsage(Base):
     calls: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
+class InterviewPrep(Base):
+    """The latest interview questions and talking points one user made for one job."""
+
+    __tablename__ = "interview_prep"
+
+    user_id: Mapped[int] = _user_id(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    questions: Mapped[list] = mapped_column(JSONB)  # [{kind, question, points, gap}]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PrepUsage(Base):
+    """Interview preps attempted per user per IST day (its own limit, apart from drafts)."""
+
+    __tablename__ = "prep_usage"
+
+    user_id: Mapped[int] = _user_id(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
 class ApiUsage(Base):
     """Calls per day per rate-limited API, so runs stop before free-tier caps."""
 

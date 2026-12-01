@@ -6,10 +6,13 @@ from jobhunter.llm.client import (
     Draft,
     JobForReview,
     LLMError,
+    PrepQuestion,
     Review,
     build_draft_prompt,
+    build_prep_prompt,
     build_prompt,
     parse_draft,
+    parse_prep,
     parse_reviews,
 )
 
@@ -29,6 +32,19 @@ DRAFT_SCHEMA = {
                    "tips": {"type": "ARRAY", "items": {"type": "STRING"}}},
     "required": ["letter", "summary", "tips"],
 }
+PREP_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {"questions": {"type": "ARRAY", "items": {
+        "type": "OBJECT",
+        "properties": {"kind": {"type": "STRING",
+                                "enum": ["technical", "projects", "behavioural"]},
+                       "question": {"type": "STRING"},
+                       "points": {"type": "ARRAY", "items": {"type": "STRING"}},
+                       "gap": {"type": "BOOLEAN"}},
+        "required": ["kind", "question", "points", "gap"],
+    }}},
+    "required": ["questions"],
+}
 
 
 class GeminiClient:
@@ -46,6 +62,10 @@ class GeminiClient:
     def draft(self, profile_text: str, job: JobForReview) -> Draft:
         return parse_draft(self._generate(build_draft_prompt(profile_text, job),
                                           DRAFT_SCHEMA, 0.4))
+
+    def prep(self, profile_text: str, job: JobForReview) -> tuple[PrepQuestion, ...]:
+        return parse_prep(self._generate(build_prep_prompt(profile_text, job),
+                                         PREP_SCHEMA, 0.4))
 
     def _generate(self, prompt: str, schema: dict, temperature: float) -> str:
         """The model's JSON answer as text. Raises LLMError without secrets or reply bodies."""
