@@ -105,6 +105,16 @@ def _links_html(urls: dict[str, str] | None) -> str:
     return f'<div style="font-size:13px;margin-top:6px">{links}</div>'
 
 
+FOLLOWED = "★ You follow this company"
+
+
+def _followed_html(job: DigestJob) -> str:
+    if not job.followed:
+        return ""
+    return ('<div style="font-size:12px;font-weight:700;color:#8F5A12;margin-bottom:2px">'
+            f"{FOLLOWED}</div>")
+
+
 def _job_html(job: DigestJob, now: datetime, urls: dict[str, str] | None = None) -> str:
     e = html.escape
     title = e(job.title)
@@ -114,6 +124,7 @@ def _job_html(job: DigestJob, now: datetime, urls: dict[str, str] | None = None)
     details = " · ".join(e(d) for d in _details(job, now))
     return (
         '<tr><td style="padding:12px 0;border-bottom:1px solid #e5e7eb">'
+        f"{_followed_html(job)}"
         f'<div style="font-size:16px;font-weight:600">{title_html}</div>'
         f'<div style="font-size:14px;color:#111827;margin-top:2px">{e(job.company)}</div>'
         f'<div style="font-size:13px;color:#6b7280;margin-top:2px">{details}</div>'
@@ -127,6 +138,8 @@ def _job_html(job: DigestJob, now: datetime, urls: dict[str, str] | None = None)
 
 def _job_text(job: DigestJob, now: datetime, urls: dict[str, str] | None = None) -> str:
     lines = [f"{job.title} — {job.company}", "  " + " · ".join(_details(job, now))]
+    if job.followed:
+        lines.append(f"  {FOLLOWED}")
     if label := _fit_label(job):
         ai = _ai_label(job)
         lines.append(f"  {label} · {ai + ' · ' if ai else ''}{job.reason}")

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from jobhunter.avoid import Avoid, load_avoid
 from jobhunter.db import Job, JobOwner, JobScore, JobStatus, Run
+from jobhunter.follow import is_followed, load_followed
 from jobhunter.matching.filters import (
     DEFAULT_MAX_AGE_DAYS,
     FilterResult,
@@ -66,6 +67,7 @@ class DigestJob:
     reason: str | None = None  # why it fits (None until the user has a profile)
     level: str | None = None  # strong / good / weak
     ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
+    followed: bool = False  # from a company the user follows (pinned to the top)
 
 
 @dataclass
@@ -365,9 +367,11 @@ def refilter_for_user(
 def select_digest(
     session: Session, user_id: int, now: datetime, max_age_days: int, max_jobs: int
 ) -> list[DigestJob]:
-    """The user's best new jobs; with a profile, only those at their chosen fit level."""
+    """The user's best new jobs; with a profile, only those at their chosen fit level.
+    Jobs from companies the user follows come first, whatever their fit level."""
     cutoff = now - timedelta(days=max_age_days)
     has_profile = load_profile(session, user_id) is not None
+    followed = load_followed(session, user_id)
     stmt = (
         select(Job, JobScore.final_score, JobScore.fit_reason, JobScore.llm_fit)
         .join(JobScore, and_(JobScore.job_id == Job.id, JobScore.user_id == user_id))
@@ -380,22 +384,24 @@ def select_digest(
             Job.first_seen_at >= cutoff,
         )
         .order_by(JobScore.final_score.desc(), Job.posted_at.desc().nulls_last(), Job.id)
-        .limit(max_jobs)
     )
-    if has_profile:
-        stmt = stmt.where(JobScore.final_score >= LEVEL_MIN[digest_fit(session, user_id)])
-    return [
-        DigestJob(
+    min_score = LEVEL_MIN[digest_fit(session, user_id)] if has_profile else None
+    picked = []
+    for job, score, reason, ai_fit in session.execute(stmt):
+        pinned = is_followed(followed, job.company)
+        if not pinned and min_score is not None and (score or 0.0) < min_score:
+            continue
+        picked.append(DigestJob(
             job_id=job.id, title=job.title, company=job.company,
             location_text=job.location_text, work_mode=job.work_mode or "unknown",
             url=job.url, salary_text=job.salary_text, posted_at=job.posted_at,
             source=job.source, score=score or 0.0,
             reason=reason if has_profile else None,
             level=level_of(score or 0.0) if has_profile else None,
-            ai_fit=ai_fit if has_profile else None,
-        )
-        for job, score, reason, ai_fit in session.execute(stmt)
-    ]
+            ai_fit=ai_fit if has_profile else None, followed=pinned,
+        ))
+    picked.sort(key=lambda d: not d.followed)  # stable: best first within each group
+    return picked[:max_jobs]
 
 
 FOLLOW_UP_DAYS = (7, 14)  # India dates since you marked a job applied

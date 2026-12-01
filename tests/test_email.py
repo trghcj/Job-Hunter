@@ -226,3 +226,13 @@ def test_nothing_new_and_no_follow_ups_sends_nothing():
     result = deliver_digest([], sender, ["me@example.com"], MemoryBudget(5), NOW, mark=None,
                             followups=[])
     assert not result.sent and sender.sent == []
+
+
+# --- followed companies (pinned to the top) --------------------------------------
+
+def test_followed_job_marked():
+    _, html_body, text = build_digest([digest_job(1, company="Zeta <Labs>", followed=True),
+                                       digest_job(2)], NOW)
+    assert html_body.count("★ You follow this company") == 1
+    assert "Zeta &lt;Labs&gt;" in html_body
+    assert "  ★ You follow this company" in text and text.count("★ You follow") == 1

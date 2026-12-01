@@ -50,6 +50,9 @@ Daily run: GitHub Actions. LLM via an LLMClient interface (Gemini default).
 - job_status.applied_at is set once, when a job first reaches an applied stage. The weekly
   progress email (progress.py) goes on Sundays (IST) to users who get the digest, once a
   week (user setting last_progress), unless they untick weekly_progress on Settings.
+- Followed companies (follow.py, user setting followed_companies, max 50) are compared with
+  normalize.company_key; their passing jobs are pinned first in select_digest, ignoring
+  digest_fit but never the filters. Listed and removable on Settings.
 - Run `ruff check` and `pytest` before saying a task is done.
 - Keep functions small; add type hints; dedupe via jobs.dedupe_key.
 

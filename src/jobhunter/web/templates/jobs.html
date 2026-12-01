@@ -75,7 +75,7 @@
     {% if link %}<a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ c.title }}</a>
     {% else %}{{ c.title }}{% endif %}
   </h2>
-  <p class="meta">{{ c.company }}{% if c.location_text %} · {{ c.location_text }}{% endif %}
+  <p class="meta">{{ c.company }}{% if c.followed %} <span class="badge follow">★ Following</span>{% endif %}{% if c.location_text %} · {{ c.location_text }}{% endif %}
     {% if c.work_mode != "unknown" %} · {{ c.work_mode }}{% endif %}
     · {{ c.source }}{% if c.posted_at %} · posted {{ c.posted_at | ist("%d %b") }}{% endif %}
     {% if c.status not in ("new", "hidden") %}<span class="badge stage-{{ c.status }}">{{ c.status }}</span>{% endif %}</p>
@@ -120,6 +120,11 @@
     <a href="/jobs/{{ c.job_id }}/draft">Draft</a>
     {% if tab in ("saved", "applied") %}<a href="/jobs/{{ c.job_id }}/referral">Ask for a referral</a>{% endif %}
     {% if tab == "applied" %}<a href="/jobs/{{ c.job_id }}/prep"{% if c.status == "interviewing" %} class="prep-hot"{% endif %}>Interview prep</a>{% endif %}
+    <form method="post" action="/jobs/{{ c.job_id }}/follow">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <button type="submit" class="link">{% if c.followed %}★ Unfollow{% else %}☆ Follow company{% endif %}</button>
+    </form>
     <form method="post" action="/jobs/{{ c.job_id }}/not-interested">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button type="submit" class="link">Not interested</button>

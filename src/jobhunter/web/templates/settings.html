@@ -107,6 +107,31 @@
   </form>
 </div>
 
+<div class="card" id="following">
+  <h2>Companies you follow</h2>
+  <p class="hint">New matching jobs from these companies go to the top of your daily email, even below your chosen fit level, marked ★. Follow from any job card, or add a name here.</p>
+  {% if followed %}
+  <ul class="avoid-list">
+    {% for name in followed %}
+    <li><span>★ {{ name }}</span>
+      <form method="post" action="/companies/unfollow">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="name" value="{{ name }}">
+        <button class="link" type="submit">Unfollow</button>
+      </form></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">You don't follow any companies yet.</p>
+  {% endif %}
+  <form method="post" action="/companies/follow" class="follow-add">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="sr" for="follow-name">Company name</label>
+    <input type="text" id="follow-name" name="name" maxlength="100" placeholder="Company name, e.g. Zoho">
+    <button type="submit" class="secondary">Follow</button>
+  </form>
+</div>
+
 <div class="card" id="avoid">
   <h2>Hidden and lowered</h2>
   <p class="hint">From the reasons you gave for "Not interested". Hidden companies and cities are left out of your matches; lowered skills and roles rank lower. Remove anything to undo it.</p>

@@ -300,3 +300,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 @media (max-width: 560px) {
   .search input[type=search] { flex-basis: 100%; }
   .search select { flex: 1 1 auto; } }
+
+/* Followed companies (feature 7) */
+.badge.follow { text-transform: none; background: transparent; border: 1px solid var(--accent);
+  color: var(--link); margin-left: 4px; }
+.follow-add { display: flex; gap: 8px; margin-top: 10px; }
+.follow-add input[type=text] { flex: 1; min-width: 0; }
