@@ -1,6 +1,6 @@
 # JobHunter
 
-JobHunter finds India-based jobs for your target titles every morning, ranks them by how well they fit your resume, and emails you a short digest of the new ones. It runs in the cloud at about 7:45 AM IST, so your laptop can stay off. It costs nothing: everything runs on free tiers. Friends can sign in with Google and get their own lists, and a Chrome extension shows the fit of the job you are looking at.
+JobHunter finds India-based jobs for your target titles every morning, ranks them by how well they fit your resume, and emails you a short digest of the new ones. It also tracks your applications and reminds you to follow up, shows the skills and pay your matches ask for, and helps with cover letters, interview prep and referral requests. It runs in the cloud at about 7:45 AM IST, so your laptop can stay off. It costs nothing: everything runs on free tiers. Friends can sign in with Google and get their own lists, and a Chrome extension shows the fit of the job you are looking at.
 
 ## Features
 
@@ -19,23 +19,32 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **A short digest every morning** (about 7:45 AM IST) with only new jobs, best fits first, at the fit level you choose (strong only, good and up, or all).
 - **One-tap actions.** Each job has **Save**, **Applied** and **Not interested** links that work without signing in. Each link is signed for you and that one job, and email link scanners cannot trigger it.
 - **From your own Gmail if you like.** Without a sending domain, anyone can still get their digest by ticking *Send my daily digest from this Gmail*.
-- **Your week in numbers, on Sundays.** A short progress email: jobs you applied to this week and so far, how many moved to interview or offer, your response rate ("50%, 6 of 12 heard back"), new matches, and the skill your matches ask for most that you lack. A nudge when you didn't apply ("You have 4 saved jobs. Pick one to apply to this week."). Sent the same way as your daily email, once a week; turn it off on Settings.
+- **Companies you follow come first,** marked *★ You follow this company*.
+- **A weekly progress email on Sundays** and **follow-up reminders**: see [Tracking your applications](#tracking-your-applications).
 - **Never silent.** You get a failure alert email when something breaks, and a weekly "still alive" summary.
 
 ### My jobs (web app)
 - **A friendly home page:** "Good morning, Asha · 3 new matches today", using your first name and India time.
-- **A fit meter on every match:** a colored bar and percentage, and a colored card edge (green strong, marigold good, grey weak).
-- **Tabs with counts** (Matches, Saved, Applied) and **fit filters** (All, Strong fit, Good fit & up).
-- **Search and sort** on every tab: type a company, city, title word or skill ("python pune" finds jobs matching both), and sort Matches by best fit, newest or company A–Z (Saved and Applied: recently updated, newest, company). Tabs and fit filters keep your search, and the link can be bookmarked.
-- **Follow companies:** **☆ Follow company** on any job card (or add a name on Settings). Their cards say **★ Following**, and their new matching jobs go to the top of your daily email marked *★ You follow this company*, even below your chosen fit level (they still have to pass your title, experience and city filters). Up to 50 companies; listed and removable on Settings.
-- **Insights:** skill gaps from your current matches, i.e. the skills they ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
-- **What these jobs pay** (on Insights): typical yearly pay for all your matching jobs, for each of your job titles and for your busiest cities, e.g. "Python Engineer · ₹9L–₹17L · median ₹12.5L · from 17 jobs". Built from jobs that list a salary in rupees (mostly Adzuna, some Naukri); each job counts at the middle of its range, junk values are dropped, and a line needs at least 3 salaries. Job cards show the salary too when a job lists one.
-- **Application tracker:** on the Applied tab, move each job through **Applied → Interviewing → Offer / Rejected** and keep a short note ("HR call on Friday"). Saved and Applied jobs say when ("Applied 3 days ago").
-- **Interview prep:** on any job's **Interview prep** page (linked from the Applied tab and the Draft page; starred while you're *Interviewing*), Gemini writes 8–10 questions the company is likely to ask (technical, your projects, HR) with talking points from your resume. Questions on things your resume doesn't show are marked *Not on your resume*, with an honest way to answer. 5 a day per person.
-- **Ask for a referral:** from a Saved or Applied job, pick how you know the person (no connection, same college, former colleague, friend) and Gemini writes a LinkedIn connection note (300 characters at most, with a live counter) and a short follow-up message asking for a referral, from your resume. Edit, copy and send it yourself; JobHunter never sends anything on LinkedIn. 5 a day per person.
-- **Follow-up reminders:** 7 and 14 days after you mark a job applied with no update, the daily email lists it under **Follow up?** (it is sent even on a day with no new jobs). Moving a job on stops the reminders, and jobs you track never come back as "new".
-- **Cover letter, resume summary and resume tips** for any job. In one request Gemini writes a 200–250 word letter, a 3–4 sentence resume summary aimed at that role (built from the skills and projects in your resume), and 3–5 tips. You can edit, save, copy or redo them (10 a day).
+- **A fit meter on every match:** a colored bar and percentage, and a colored card edge (green strong, marigold good, grey weak). Cards also show the salary when a job lists one.
+- **Tabs with counts** (Matches, Saved, Applied) and **fit filters** (All, Strong fit, Good fit & up, ✦ AI picks).
+- **Search and sort** on every tab: type a company, city, title word or skill ("python pune" finds jobs matching both), and sort Matches by best fit, newest or company A–Z (Saved and Applied: recently updated, newest, company A–Z). Tabs and fit filters keep your search, and the link can be bookmarked.
+- **Follow companies:** **☆ Follow company** on any job card, or add a name on Settings. Their cards say **★ Following**, and their new matching jobs go to the top of your daily email marked *★ You follow this company*, even below your chosen fit level (they still have to pass your title, experience and city filters). Up to 50 companies, listed and removable on Settings.
 - **Works on phones,** in light and dark mode. The gentle motion switches off when your device is set to reduce motion.
+
+### Tracking your applications
+- **Application tracker:** on the Applied tab, move each job through **Applied → Interviewing → Offer / Rejected** and keep a short note ("HR call on Friday"). Cards say when ("Interviewing · updated 2 days ago"). Old email links and the Chrome bubble never move a job back to an earlier stage.
+- **Follow-up reminders:** 7 and 14 days after you mark a job applied with no update, the daily email lists it under **Follow up?** (sent even on a day with no new jobs). Moving the job on stops the reminders, and jobs you track never come back as "new".
+- **Your week in numbers, on Sundays:** a short progress email with jobs you applied to this week and so far, how many moved to interview or offer, your response rate ("50%, 6 of 12 heard back"), new matches, and the skill your matches ask for most that you lack. When you didn't apply, it nudges you ("You have 4 saved jobs. Pick one to apply to this week."). It comes from the same sender as your daily email, once a week, and can be turned off on Settings.
+
+### Insights
+- **Skill gaps:** the skills your current matches ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
+- **What these jobs pay:** typical yearly pay for all your matching jobs, for each of your job titles and for your busiest cities, e.g. "Python Engineer · ₹9L–₹17L · median ₹12.5L · from 17 jobs". Built from jobs that list a salary in rupees (mostly Adzuna, some Naukri); each job counts at the middle of its range, junk values are dropped, and a line needs at least 3 salaries.
+
+### AI help for one job (Gemini, only when you click)
+- **Cover letter, resume summary and resume tips:** a 200–250 word letter, a 3–4 sentence resume summary aimed at that role (from the skills and projects in your resume), and 3–5 tips. Edit, save, copy or redo. 10 a day.
+- **Interview prep:** 8–10 questions the company is likely to ask (technical, your projects, HR), each with talking points from your resume. Questions on things your resume doesn't show are marked *Not on your resume*, with an honest way to answer. Linked from the Applied tab (starred while you're *Interviewing*). 5 a day.
+- **Ask for a referral:** pick how you know the person (no connection, same college, former colleague, friend) and get a LinkedIn connection note (300 characters at most, with a live counter) and a short follow-up message asking for a referral. Edit, copy and send it yourself; JobHunter never sends anything on LinkedIn. 5 a day.
+- **The same rules for all three:** nothing is sent until you click; your name and contact details never go to Gemini; the job ad is treated as untrusted text; answers are checked and shown as plain text; a failed try never replaces what you saved. Limits are per person per India day.
 
 ### Chrome extension (the JobHunter bubble)
 - A small bubble on LinkedIn, Naukri, Indeed and company careers pages. For the job you have open, it shows whether it matches your filters and how well it fits. It can save the job to My jobs or mark it applied, it lists your latest matches, and it marks jobs you have already seen.
@@ -66,8 +75,9 @@ GitHub Actions (daily 7:43 IST, backups 9:13 and 11:43 IST)
         4. save new jobs (duplicates collapse on dedupe_key)
         5. hard filters on every recent, unsent job, per user
         6. fit score from each user's resume ...... optional Gemini review of the top 10
-        7. pick the best unsent matches ........... digest
+        7. pick the best unsent matches ........... digest (followed companies first)
         8. email each digest, mark jobs as sent ... Resend, or the user's own Gmail
+           (plus "Follow up?" for jobs applied to 7 or 14 days ago)
         9. on problems: alert email; on Sundays: weekly heartbeat and progress emails
 
 Web app (FastAPI on Render) ──reads/writes──▶ the same PostgreSQL tables
@@ -121,7 +131,7 @@ Lowered jobs say why ("Lowered: you avoid AWS"). Everything is listed under **Se
 
 Without a sending domain of your own, Resend can only email the owner. Anyone else can still get the daily email: connect Gmail on **Settings → Gmail job alerts** (an app password, which needs Google 2-Step Verification), then tick **Send my daily digest from this Gmail**. The digest then goes from that Gmail to your digest address, using the same app password; nothing else is needed. It is off by default, and the owner can use it too. If Gmail refuses the password, the run reports "Gmail refused the app password" and carries on with everyone else.
 
-### Cover letter, resume summary and resume tips
+### AI help: cover letter, interview prep and referral
 
 Every job on My jobs has a **Draft** link. On its page, **Write draft** asks Gemini for a 200–250 word cover letter, a 3–4 sentence **resume summary** for the top of your resume aimed at that role (built from the skills and projects in your profile, without "I" or your name), and 3–5 resume tips for that job, from your profile text (without contact details or its first line, so the letter ends with *[Your name]* for you to fill in). Gemini is told to use only facts from your profile and to treat the job ad as untrusted text; its answer is checked and shown as plain text. Edit the letter and the summary and **Save edits**, or **Copy** either one. Drafts made before the summary existed get one with **Redo**. The latest draft per job is kept, with your edits; **Redo** writes a fresh one after asking first. Each person can make 10 drafts a day (India time); a failed attempt counts too, and a failure never touches the saved draft. Nothing is sent unless you click Write draft or Redo. Needs `GEMINI_API_KEY` on Render.
 
@@ -261,7 +271,12 @@ Running `run` twice sends the digest once; the second run reports `no new jobs, 
 
 ## Web app
 
-Pages: **My jobs** (a greeting with today's new-match count; your matches, best first, each with a fit meter and Save / Applied / Not interested; tabs with counts; *Strong fit* and *Good fit & up* filters on Matches; Saved and Applied show when you saved or applied, e.g. "Applied 3 days ago"), **Settings** (titles, experience, cities, work modes, exclude words, digest, My profile and resume, Gmail job alerts and sending, Hidden and lowered, Chrome extension), and **Admin** for the owner (users, block/unblock, job sources and the company watchlist, which everyone shares).
+Pages:
+- **My jobs:** a greeting with today's new-match count; your matches, best first, each with a fit meter, the salary when listed, and Save / Applied / Not interested / ☆ Follow company; tabs with counts; search and sort; *Strong fit*, *Good fit & up* and *✦ AI picks* filters on Matches. Saved and Applied show when you saved or applied, and the Applied tab is the tracker (a stage and a note per job).
+- **Per job:** **Draft** (cover letter, resume summary, tips), **Interview prep** and **Ask for a referral**.
+- **Insights:** skill gaps and what these jobs pay.
+- **Settings:** titles, experience, cities, work modes, exclude words, digest, My profile and resume, the weekly progress email, Gmail job alerts and sending, Companies you follow, Hidden and lowered, Chrome extension.
+- **Admin** for the owner: users, block/unblock, job sources and the company watchlist, which everyone shares.
 
 Run it locally:
 
@@ -305,5 +320,6 @@ Tests make no network calls: API responses are replayed from `tests/fixtures/`, 
 
 - Secrets live only in `.env`, GitHub Actions secrets and Render. Error messages and alert emails never contain API keys, URLs with keys, or database passwords.
 - LinkedIn and Naukri accounts are never logged into or automated, and their sites are never scraped. Their jobs come only from their own alert emails in your Gmail.
+- Referral messages are only written for you to copy; JobHunter never sends, posts or opens anything on LinkedIn.
 - The Gmail app password is stored encrypted and is never shown, logged or put in an error message.
 - Only cleaned resume text is stored (no email, phone or links); the uploaded PDF is never stored or logged. Gemini sees it, without its first line, only for users who turn the review on or click Write draft, Write prep or Write message for a job.
