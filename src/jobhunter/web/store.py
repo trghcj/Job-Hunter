@@ -11,7 +11,7 @@ from typing import Protocol
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from jobhunter import accounts, drafts, extension_tokens, prep, profile
+from jobhunter import accounts, drafts, extension_tokens, prep, profile, referral
 from jobhunter import avoid as avoid_lists
 from jobhunter.avoid import Avoid
 from jobhunter.crypto import CryptoError
@@ -84,6 +84,17 @@ class PrepView:
 
 
 @dataclass(frozen=True)
+class ReferralView:
+    """What the referral message page shows for one job."""
+
+    title: str
+    company: str
+    url: str | None
+    has_profile: bool
+    referral: referral.SavedReferral | None
+
+
+@dataclass(frozen=True)
 class ProfileView:
     """What the My profile card shows."""
 
@@ -129,6 +140,9 @@ class SettingsStore(Protocol):
     def save_letter(self, job_id: int, letter: str, summary: str | None = None) -> bool: ...
     def load_prep(self, job_id: int) -> PrepView | None: ...
     def make_prep(self, job_id: int, client: LLMClient) -> None: ...
+    def load_referral(self, job_id: int) -> ReferralView | None: ...
+    def make_referral(self, job_id: int, client: LLMClient, relation: str) -> None: ...
+    def save_referral(self, job_id: int, note: str, message: str) -> bool: ...
 
 
 def _active_profile(session: Session, user_id: int) -> SearchProfile:
@@ -234,6 +248,28 @@ class UserStore:
     def make_prep(self, job_id: int, client: LLMClient) -> None:
         with self._sessions() as session:
             prep.make_prep(session, self.user_id, job_id, client, datetime.now(UTC))
+
+    # ---- referral message (referral.py)
+
+    def load_referral(self, job_id: int) -> ReferralView | None:
+        """None when the job does not exist or this user may not see it."""
+        with self._sessions() as session:
+            job = self._visible_job(session, job_id)
+            if job is None:
+                return None
+            return ReferralView(job.title, job.company, job.url,
+                                profile.load_profile(session, self.user_id) is not None,
+                                referral.load_referral(session, self.user_id, job_id))
+
+    def make_referral(self, job_id: int, client: LLMClient, relation: str) -> None:
+        with self._sessions() as session:
+            referral.make_referral(session, self.user_id, job_id, client, relation,
+                                   datetime.now(UTC))
+
+    def save_referral(self, job_id: int, note: str, message: str) -> bool:
+        with self._sessions() as session:
+            return referral.save_referral(session, self.user_id, job_id, note, message,
+                                          datetime.now(UTC))
 
     def load_profile(self) -> ProfileView:
         with self._sessions() as session:

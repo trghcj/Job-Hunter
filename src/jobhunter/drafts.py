@@ -50,18 +50,23 @@ def _day(now: datetime):
     return now.astimezone(IST).date()
 
 
-def used_today(session: Session, user_id: int, now: datetime) -> int:
-    calls = session.scalar(select(DraftUsage.calls).where(
-        DraftUsage.user_id == user_id, DraftUsage.day == _day(now)))
+def used_on_day(session: Session, usage, user_id: int, now: datetime) -> int:
+    """Attempts this user made today (IST) in a usage table (DraftUsage, PrepUsage, ...)."""
+    calls = session.scalar(select(usage.calls).where(
+        usage.user_id == user_id, usage.day == _day(now)))
     return calls or 0
 
 
-def _count_attempt(session: Session, user_id: int, now: datetime) -> None:
-    stmt = insert(DraftUsage).values(user_id=user_id, day=_day(now), calls=1)
+def count_attempt(session: Session, usage, user_id: int, now: datetime) -> None:
+    """Add one attempt for today (IST), before the AI call, so failures count too."""
+    stmt = insert(usage).values(user_id=user_id, day=_day(now), calls=1)
     session.execute(stmt.on_conflict_do_update(
-        index_elements=[DraftUsage.user_id, DraftUsage.day],
-        set_={"calls": DraftUsage.calls + 1}))
+        index_elements=[usage.user_id, usage.day], set_={"calls": usage.calls + 1}))
     session.commit()
+
+
+def used_today(session: Session, user_id: int, now: datetime) -> int:
+    return used_on_day(session, DraftUsage, user_id, now)
 
 
 def _visible_job(session: Session, user_id: int, job_id: int) -> Job:
@@ -81,7 +86,7 @@ def make_draft(session: Session, user_id: int, job_id: int, client: LLMClient,
         raise DraftError(NO_PROFILE)
     if used_today(session, user_id, now) >= DAILY_LIMIT:
         raise DraftError(LIMIT_REACHED)
-    _count_attempt(session, user_id, now)
+    count_attempt(session, DraftUsage, user_id, now)
     try:
         draft = client.draft(for_llm(saved.text), JobForReview(
             job.id, job.title, job.company, job.location_text, job.description or ""))

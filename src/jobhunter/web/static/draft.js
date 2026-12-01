@@ -1,4 +1,4 @@
-// Cover letter page: Copy the letter, confirm before Redo, show progress while writing.
+// Cover letter, prep and referral pages: Copy text, count characters, confirm before Redo, show progress while writing.
 // Nothing is sent anywhere by this script; the forms post to JobHunter as usual.
 (function () {
   document.querySelectorAll("[data-copy]").forEach(function (button) {
@@ -11,6 +11,16 @@
         setTimeout(function () { button.textContent = label; }, 2000);
       });
     });
+  });
+
+  // Live "120 / 300" under a box with a limit (LinkedIn's connection note).
+  document.querySelectorAll("[data-count-for]").forEach(function (counter) {
+    var box = document.getElementById(counter.getAttribute("data-count-for"));
+    if (!box) return;
+    var max = box.getAttribute("maxlength");
+    var show = function () { counter.textContent = box.value.length + " / " + max; };
+    box.addEventListener("input", show);
+    show();
   });
 
   document.querySelectorAll("form[data-confirm]").forEach(function (form) {

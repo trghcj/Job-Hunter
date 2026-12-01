@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from jobhunter.db import InterviewPrep, PrepUsage
-from jobhunter.drafts import NO_PROFILE, DraftError, _day, _visible_job
+from jobhunter.drafts import NO_PROFILE, DraftError, _visible_job, count_attempt, used_on_day
 from jobhunter.llm.client import PREP_KINDS, JobForReview, LLMClient, LLMError, PrepQuestion
 from jobhunter.profile import for_llm, load_profile
 
@@ -61,17 +61,7 @@ class SavedPrep:
 
 
 def used_today(session: Session, user_id: int, now: datetime) -> int:
-    calls = session.scalar(select(PrepUsage.calls).where(
-        PrepUsage.user_id == user_id, PrepUsage.day == _day(now)))
-    return calls or 0
-
-
-def _count_attempt(session: Session, user_id: int, now: datetime) -> None:
-    stmt = insert(PrepUsage).values(user_id=user_id, day=_day(now), calls=1)
-    session.execute(stmt.on_conflict_do_update(
-        index_elements=[PrepUsage.user_id, PrepUsage.day],
-        set_={"calls": PrepUsage.calls + 1}))
-    session.commit()
+    return used_on_day(session, PrepUsage, user_id, now)
 
 
 def make_prep(session: Session, user_id: int, job_id: int, client: LLMClient,
@@ -84,7 +74,7 @@ def make_prep(session: Session, user_id: int, job_id: int, client: LLMClient,
         raise DraftError(NO_PROFILE)
     if used_today(session, user_id, now) >= DAILY_LIMIT:
         raise DraftError(LIMIT_REACHED)
-    _count_attempt(session, user_id, now)
+    count_attempt(session, PrepUsage, user_id, now)
     try:
         questions = client.prep(for_llm(saved.text), JobForReview(
             job.id, job.title, job.company, job.location_text, job.description or ""))

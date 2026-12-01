@@ -28,6 +28,7 @@ JobHunter finds India-based jobs for your target titles every morning, ranks the
 - **Insights:** skill gaps from your current matches, i.e. the skills they ask for most that your resume lacks ("Java · in 115 of 515 matches · 22%"), and your strongest skills to put first. No AI, worked out instantly.
 - **Application tracker:** on the Applied tab, move each job through **Applied → Interviewing → Offer / Rejected** and keep a short note ("HR call on Friday"). Saved and Applied jobs say when ("Applied 3 days ago").
 - **Interview prep:** on any job's **Interview prep** page (linked from the Applied tab and the Draft page; starred while you're *Interviewing*), Gemini writes 8–10 questions the company is likely to ask (technical, your projects, HR) with talking points from your resume. Questions on things your resume doesn't show are marked *Not on your resume*, with an honest way to answer. 5 a day per person.
+- **Ask for a referral:** from a Saved or Applied job, pick how you know the person (no connection, same college, former colleague, friend) and Gemini writes a LinkedIn connection note (300 characters at most, with a live counter) and a short follow-up message asking for a referral, from your resume. Edit, copy and send it yourself; JobHunter never sends anything on LinkedIn. 5 a day per person.
 - **Follow-up reminders:** 7 and 14 days after you mark a job applied with no update, the daily email lists it under **Follow up?** (it is sent even on a day with no new jobs). Moving a job on stops the reminders, and jobs you track never come back as "new".
 - **Cover letter, resume summary and resume tips** for any job. In one request Gemini writes a 200–250 word letter, a 3–4 sentence resume summary aimed at that role (built from the skills and projects in your resume), and 3–5 tips. You can edit, save, copy or redo them (10 a day).
 - **Works on phones,** in light and dark mode. The gentle motion switches off when your device is set to reduce motion.
@@ -122,6 +123,8 @@ Every job on My jobs has a **Draft** link. On its page, **Write draft** asks Gem
 
 **Interview prep** works the same way, on its own page per job: **Write prep** asks Gemini for 8–10 likely interview questions grouped as *Technical*, *Your projects* and *Behavioural and HR*, each with 2–3 talking points taken only from your profile. If a question is about something your profile doesn't show, it is marked *Not on your resume* and its points suggest an honest answer instead of claimed experience. The answer is checked (at most 10 questions and 3 points each, unknown kinds dropped) and shown as plain text; **Copy all** copies it. It has its own limit of 5 a day per person (India time), separate from drafts; failures count and never touch the saved prep.
 
+**Ask for a referral** (Saved and Applied cards, and the Draft and Prep pages) works the same way too. You pick how you know the person from four fixed choices; Gemini writes a connection note (cut to LinkedIn's 300-character limit at a word boundary) and an 80–120 word follow-up message that names the role, gives 2–3 reasons you fit and politely asks for a referral. Neither your name nor theirs is sent: the texts say *[Name]* and *[Your name]*. Edit both, **Save edits**, **Copy**. You send them on LinkedIn yourself; JobHunter never opens or automates LinkedIn. Its own limit is 5 a day per person (India time).
+
 ### Sources
 
 | Source | How it is read | Notes |
@@ -172,6 +175,7 @@ src/jobhunter/
   review.py            optional Gemini review of each user's top jobs
   drafts.py            cover letter and resume tips, with a daily limit
   prep.py              interview questions and talking points, 5 a day
+  referral.py          LinkedIn referral note and message (copied, never sent), 5 a day
   actions.py           signed one-tap links in the email
   avoid.py             "Not interested" reasons: hidden and lowered jobs
   crypto.py            encryption for stored secrets
@@ -294,4 +298,4 @@ Tests make no network calls: API responses are replayed from `tests/fixtures/`, 
 - Secrets live only in `.env`, GitHub Actions secrets and Render. Error messages and alert emails never contain API keys, URLs with keys, or database passwords.
 - LinkedIn and Naukri accounts are never logged into or automated, and their sites are never scraped. Their jobs come only from their own alert emails in your Gmail.
 - The Gmail app password is stored encrypted and is never shown, logged or put in an error message.
-- Only cleaned resume text is stored (no email, phone or links); the uploaded PDF is never stored or logged. Gemini sees it, without its first line, only for users who turn the review on or click Write draft or Write prep for a job.
+- Only cleaned resume text is stored (no email, phone or links); the uploaded PDF is never stored or logged. Gemini sees it, without its first line, only for users who turn the review on or click Write draft, Write prep or Write message for a job.

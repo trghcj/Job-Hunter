@@ -7,12 +7,15 @@ from jobhunter.llm.client import (
     JobForReview,
     LLMError,
     PrepQuestion,
+    Referral,
     Review,
     build_draft_prompt,
     build_prep_prompt,
     build_prompt,
+    build_referral_prompt,
     parse_draft,
     parse_prep,
+    parse_referral,
     parse_reviews,
 )
 
@@ -45,6 +48,11 @@ PREP_SCHEMA = {
     }}},
     "required": ["questions"],
 }
+REFERRAL_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {"note": {"type": "STRING"}, "message": {"type": "STRING"}},
+    "required": ["note", "message"],
+}
 
 
 class GeminiClient:
@@ -66,6 +74,10 @@ class GeminiClient:
     def prep(self, profile_text: str, job: JobForReview) -> tuple[PrepQuestion, ...]:
         return parse_prep(self._generate(build_prep_prompt(profile_text, job),
                                          PREP_SCHEMA, 0.4))
+
+    def referral(self, profile_text: str, job: JobForReview, relation: str) -> Referral:
+        prompt = build_referral_prompt(profile_text, job, relation)
+        return parse_referral(self._generate(prompt, REFERRAL_SCHEMA, 0.5))
 
     def _generate(self, prompt: str, schema: dict, temperature: float) -> str:
         """The model's JSON answer as text. Raises LLMError without secrets or reply bodies."""

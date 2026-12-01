@@ -32,6 +32,8 @@ from jobhunter.notify.email_resend import IST
 from jobhunter.pipeline import APPLIED_STAGES
 from jobhunter.prep import FAILED as PREP_FAILED
 from jobhunter.profile import MAX_PDF_BYTES, ProfileError
+from jobhunter.referral import FAILED as REFERRAL_FAILED
+from jobhunter.referral import RELATION_LABELS
 from jobhunter.settings import Settings, get_settings
 from jobhunter.sources.catalog import SOURCE_LABELS
 from jobhunter.sources.watchlist import format_watchlist
@@ -568,6 +570,52 @@ def create_app(
         except DraftError as exc:
             return prep_page(request, user, job_id, str(exc))
         return _see_other(f"/jobs/{job_id}/prep")
+
+    # ---- LinkedIn referral request for one job (referral.py); the user sends it themselves
+
+    def referral_page(request: Request, user: UserInfo, job_id: int,
+                      error: str | None = None):
+        view = store_factory(user.id).load_referral(job_id)
+        if view is None:
+            return Response("Job not found.", status_code=404)
+        return TEMPLATES.TemplateResponse(request, "referral.html", {
+            "user": user, "csrf": _csrf(request), "page": "jobs", "job_id": job_id,
+            "view": view, "error": error, "relations": RELATION_LABELS})
+
+    @app.get("/jobs/{job_id}/referral", response_class=HTMLResponse)
+    def referral_get(request: Request, job_id: int):
+        user, early = signed_in(request)
+        if early:
+            return early
+        return referral_page(request, user, job_id)
+
+    @app.post("/jobs/{job_id}/referral")
+    async def referral_write(request: Request, job_id: int):
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        client = draft_client()
+        if client is None:
+            return referral_page(request, user, job_id, REFERRAL_FAILED)
+        relation = str(data.get("relation", ""))
+        try:
+            await run_in_threadpool(store_factory(user.id).make_referral, job_id, client,
+                                    relation)
+        except JobNotFound:
+            return Response("Job not found.", status_code=404)
+        except DraftError as exc:
+            return referral_page(request, user, job_id, str(exc))
+        return _see_other(f"/jobs/{job_id}/referral")
+
+    @app.post("/jobs/{job_id}/referral/edit")
+    async def referral_edit(request: Request, job_id: int):
+        user, data, early = await _checked_form(request)
+        if early:
+            return early
+        if not store_factory(user.id).save_referral(job_id, str(data.get("note", "")),
+                                                    str(data.get("message", ""))):
+            return Response("Referral message not found.", status_code=404)
+        return _see_other(f"/jobs/{job_id}/referral")
 
     @app.post("/avoid/remove")
     async def remove_avoid(request: Request):
