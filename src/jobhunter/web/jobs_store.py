@@ -93,7 +93,7 @@ class JobsView(Protocol):
     def list(self, user_id: int, tab: str, limit: int = 100, fit: str | None = None,
              q: str | None = None, sort: str | None = None) -> list[JobCard]: ...
     def counts(self, user_id: int) -> dict[str, int]: ...
-    def new_today(self, user_id: int) -> int: ...
+    def new_today(self, user_id: int, now: datetime | None = None) -> int: ...
     def match_skills(self, user_id: int) -> SkillLists: ...
     def match_salaries(self, user_id: int) -> SalaryRows: ...
     def set_status(self, user_id: int, job_id: int, status: str,
@@ -181,11 +181,12 @@ class JobsStore:
                            or_(JobStatus.status.is_(None), JobStatus.status != "hidden")))
             return [tuple(row) for row in session.execute(stmt)]
 
-    def new_today(self, user_id: int) -> int:
-        """Matches first seen since midnight India time (the greeting on My jobs)."""
+    def new_today(self, user_id: int, now: datetime | None = None) -> int:
+        """Matches first seen since midnight India time (the greeting on My jobs);
+        `now` defaults to the current time."""
         with self._sessions() as session:
             today = _tab_query(session, user_id, "matches").where(
-                Job.first_seen_at >= ist_day_start(datetime.now(UTC)))
+                Job.first_seen_at >= ist_day_start(now or datetime.now(UTC)))
             return session.scalar(select(func.count()).select_from(
                 today.order_by(None).subquery())) or 0
 
