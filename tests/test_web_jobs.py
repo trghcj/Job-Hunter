@@ -346,3 +346,13 @@ def test_applied_cards_link_to_interview_prep(client, jobs):
     assert 'class="prep-hot"' not in page
     _applied(jobs, "interviewing")
     assert 'class="prep-hot"' in client.get("/?tab=applied").text
+
+
+def test_saved_and_applied_cards_link_to_referral(client, jobs):
+    sign_in(client)
+    assert "/jobs/1/referral" not in client.get("/").text  # Matches: not yet
+    jobs.cards["saved"] = [card(1, status="saved")]
+    assert 'href="/jobs/1/referral"' in client.get("/?tab=saved").text
+    _applied(jobs, "interviewing")
+    page = client.get("/?tab=applied").text
+    assert 'href="/jobs/1/referral"' in page and "Ask for a referral" in page

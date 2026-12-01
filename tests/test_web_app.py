@@ -12,10 +12,17 @@ from jobhunter.llm.client import PrepQuestion  # noqa: E402
 from jobhunter.mail_account import MailView  # noqa: E402
 from jobhunter.prep import SavedPrep  # noqa: E402
 from jobhunter.profile import ProfileError  # noqa: E402
+from jobhunter.referral import SavedReferral  # noqa: E402
 from jobhunter.web.actions_store import JobBrief  # noqa: E402
 from jobhunter.web.app import create_app  # noqa: E402
 from jobhunter.web.forms import ProfileForm  # noqa: E402
-from jobhunter.web.store import DraftView, PrepView, ProfileView, RunRow  # noqa: E402
+from jobhunter.web.store import (  # noqa: E402
+    DraftView,
+    PrepView,
+    ProfileView,
+    ReferralView,
+    RunRow,
+)
 from tests.web_fakes import (  # noqa: E402
     FakeAccounts,
     FakeVerifier,
@@ -154,6 +161,34 @@ class FakeStore:
             return False
         self.letters = self.letters + [(job_id, letter)]
         self.summaries = self.summaries + [(job_id, summary)]
+        return True
+
+    # ---- referral messages (jobs 1 and 2 are visible)
+    referral = None
+    referral_error = None
+    referral_calls: list = []
+    referral_edits: list = []
+
+    def load_referral(self, job_id):
+        if job_id not in (1, 2):
+            return None
+        return ReferralView("Backend Engineer", "Acme", "https://jobs.example.com/1",
+                            bool(self.profile.text), self.referral)
+
+    def make_referral(self, job_id, client, relation):
+        self.referral_calls = self.referral_calls + [(job_id, client, relation)]
+        if job_id not in (1, 2):
+            raise JobNotFound("Job not found.")
+        if self.referral_error:
+            raise self.referral_error
+        now = datetime(2026, 11, 13, 6, 0, tzinfo=UTC)
+        self.referral = SavedReferral(relation, "Hi [Name], <b>hello</b>",
+                                      "Hi [Name],\n\nWould you refer me?\n[Your name]", now, now)
+
+    def save_referral(self, job_id, note, message):
+        if job_id not in (1, 2) or self.referral is None:
+            return False
+        self.referral_edits = self.referral_edits + [(job_id, note, message)]
         return True
 
     # ---- interview prep (jobs 1 and 2 are visible)

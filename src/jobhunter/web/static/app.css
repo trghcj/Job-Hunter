@@ -285,3 +285,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
   color: var(--danger); font-weight: 600; }
 .actions a.prep-hot { font-weight: 700; }
 .actions a.prep-hot::before { content: "★ "; color: var(--accent); }
+
+/* Referral message (feature 4) */
+.referral-note { min-height: 96px; font-size: 15px; }
+.referral-write { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.referral-write label { width: 100%; }
+.referral-write select { width: auto; min-width: 220px; }

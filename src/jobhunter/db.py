@@ -223,6 +223,32 @@ class PrepUsage(Base):
     calls: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
+class ReferralRow(Base):
+    """The latest LinkedIn referral request one user made for one job (copied, never sent)."""
+
+    __tablename__ = "referrals"
+
+    user_id: Mapped[int] = _user_id(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    relation: Mapped[str] = mapped_column(Text)  # llm.client.RELATIONS
+    note: Mapped[str] = mapped_column(Text)
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ReferralUsage(Base):
+    """Referral messages attempted per user per IST day (its own limit)."""
+
+    __tablename__ = "referral_usage"
+
+    user_id: Mapped[int] = _user_id(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
 class ApiUsage(Base):
     """Calls per day per rate-limited API, so runs stop before free-tier caps."""
 

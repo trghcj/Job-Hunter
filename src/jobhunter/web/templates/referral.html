@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Ask for a referral · JobHunter{% endblock %}
+{% block body %}
+<p class="back"><a href="/?tab=saved">← My jobs</a></p>
+<h1>Ask for a referral</h1>
+<p class="lede">
+  {% set link = view.url|safe_url %}
+  {% if link %}<a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ view.title }}</a>
+  {% else %}{{ view.title }}{% endif %} · {{ view.company }}
+  · <a href="/jobs/{{ job_id }}/draft">Cover letter</a>
+  · <a href="/jobs/{{ job_id }}/prep">Interview prep</a>
+</p>
+
+{% if error %}<div class="msg bad" role="alert">{{ error }}</div>{% endif %}
+
+{% if not view.has_profile %}
+<div class="card empty">
+  <p>Upload your resume on Settings first.</p>
+  <p><a href="/settings#profile">Go to My profile</a></p>
+</div>
+{% else %}
+<div class="msg info">AI can make mistakes. Check every fact before you send it.</div>
+
+{% set r = view.referral %}
+{% macro write_form(label, confirm=None) %}
+<form method="post" action="/jobs/{{ job_id }}/referral" class="busy-on-submit referral-write"
+      {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="relation">How do you know them?</label>
+  <select id="relation" name="relation">
+    {% for value, text in relations.items() %}
+    <option value="{{ value }}"{% if r and r.relation == value %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit"{% if r %} class="secondary"{% endif %}>{{ label }}</button>
+  <span class="hint">Up to 5 a day.</span>
+</form>
+{% endmacro %}
+
+{% if not r %}
+<div class="card">
+  <p>Gemini will write a short LinkedIn connection note (300 characters at most) and a
+    follow-up message asking someone at {{ view.company }} to refer you, from your profile.
+    Your name and theirs are not sent; the texts say [Name] and [Your name] for you to fill in.
+    You copy and send them yourself: JobHunter never sends anything on LinkedIn.</p>
+  {{ write_form("Write message") }}
+</div>
+{% else %}
+<div class="card">
+  <form method="post" action="/jobs/{{ job_id }}/referral/edit">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="note">Connection note <span class="hint">· send with the connection request</span></label>
+    <textarea id="note" name="note" maxlength="300" class="referral-note">{{ r.note }}</textarea>
+    <p class="copy-row"><button type="button" class="secondary" data-copy="note">Copy note</button>
+      <span class="hint" data-count-for="note">{{ r.note|length }} / 300</span></p>
+    <label for="message">Follow-up message <span class="hint">· after they accept</span></label>
+    <textarea id="message" name="message" maxlength="2000" class="draft-summary">{{ r.message }}</textarea>
+    <p class="copy-row"><button type="button" class="secondary" data-copy="message">Copy message</button></p>
+    <div class="actions draft-actions"><button type="submit">Save edits</button></div>
+  </form>
+  <p class="hint">For: {{ relations[r.relation] }} · made at {{ r.created_at|ist("%d %b %Y, %I:%M %p") }} IST{% if r.updated_at != r.created_at %} · edited {{ r.updated_at|ist("%d %b, %I:%M %p") }} IST{% endif %}.
+    You send these yourself: JobHunter never sends anything on LinkedIn.</p>
+</div>
+<div class="card">
+  <h2>Redo</h2>
+  {{ write_form("Redo", "Replace this message and your edits?") }}
+</div>
+{% endif %}
+{% endif %}
+<script src="/static/draft.js"></script>
+{% endblock %}
