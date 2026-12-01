@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from jobhunter.accounts import Identity, sign_in
-from jobhunter.db import Job, JobOwner
+from jobhunter.db import Job, JobOwner, JobStatus
 from jobhunter.pipeline import run_pipeline
 from jobhunter.web.api import DbApi, JobInfo, SaveRequest
 from jobhunter.web.forms import ProfileForm
@@ -108,3 +108,19 @@ def test_check_fit_none_without_profile_or_when_not_a_match(db_session):
     save_profile(db_session, a, "Me\nPython", NOW)
     other = JobInfo(**{**INFO, "title": "Data Analyst"})
     assert api(db_session).check(a, other).fit is None
+
+
+def test_extension_sees_later_stages_as_applied(db_session):
+    """The bubble knows saved / applied; a job you are interviewing for counts as applied,
+    and "Mark applied" from the bubble does not set it back."""
+    from sqlalchemy.orm import sessionmaker
+
+    from jobhunter.web.jobs_store import JobsStore
+
+    a = user(db_session, 1)
+    job_id = api(db_session).save(a, SaveRequest(**INFO, status="applied"))
+    JobsStore(sessionmaker(bind=db_session.get_bind())).set_status(a, job_id, "interviewing")
+    assert api(db_session).check(a, JobInfo(**INFO)).seen.status == "applied"
+    api(db_session).save(a, SaveRequest(**INFO, status="applied"))
+    status = db_session.scalars(select(JobStatus.status).where(JobStatus.user_id == a)).one()
+    assert status == "interviewing"

@@ -13,7 +13,7 @@ from typing import Protocol
 
 import httpx
 
-from jobhunter.pipeline import DigestJob
+from jobhunter.pipeline import DigestJob, Followup
 from jobhunter.usage import CallBudget, Limits
 
 log = logging.getLogger(__name__)
@@ -138,24 +138,60 @@ def _job_text(job: DigestJob, now: datetime, urls: dict[str, str] | None = None)
     return "\n".join(lines)
 
 
-def build_digest(jobs: Sequence[DigestJob], now: datetime,
-                 links: ActionLinks | None = None) -> tuple[str, str, str]:
-    """(subject, html, text). With `links`, each job gets Save / Applied / Not interested."""
-    urls = {j.job_id: links(j.job_id) for j in jobs} if links else {}
+def _subject(jobs: Sequence[DigestJob], followups: Sequence[Followup], now: datetime) -> str:
     today = now.astimezone(IST)
-    noun = "job" if len(jobs) == 1 else "jobs"
-    subject = f"JobHunter: {len(jobs)} new {noun} · {today.day} {today:%b}"
+    if jobs:
+        noun = "job" if len(jobs) == 1 else "jobs"
+        return f"JobHunter: {len(jobs)} new {noun} · {today.day} {today:%b}"
+    noun = "application" if len(followups) == 1 else "applications"
+    return f"JobHunter: follow up on {len(followups)} {noun} · {today.day} {today:%b}"
+
+
+def _followup_line(f: Followup) -> str:
+    return f"{f.title} · {f.company}, applied {f.days} days ago"
+
+
+def _followups_html(followups: Sequence[Followup]) -> str:
+    if not followups:
+        return ""
+    items = "".join(f'<li style="margin:4px 0">{html.escape(_followup_line(f))}</li>'
+                    for f in followups)
+    return ('<div style="margin-top:20px;padding:12px 14px;border:1px solid #E09F3E;'
+            'border-radius:10px"><h3 style="font-size:16px;margin:0 0 6px">Follow up?</h3>'
+            '<p style="font-size:13px;color:#6b7280;margin:0 0 6px">No update since you '
+            'applied. A short, polite note to the recruiter often helps.</p>'
+            f'<ul style="font-size:14px;margin:0;padding-left:18px">{items}</ul></div>')
+
+
+def _followups_text(followups: Sequence[Followup]) -> str:
+    if not followups:
+        return ""
+    lines = "\n".join(f"  - {_followup_line(f)}" for f in followups)
+    return ("\n\nFollow up?\nNo update since you applied. A short, polite note to the "
+            f"recruiter often helps.\n{lines}")
+
+
+def build_digest(jobs: Sequence[DigestJob], now: datetime,
+                 links: ActionLinks | None = None,
+                 followups: Sequence[Followup] = ()) -> tuple[str, str, str]:
+    """(subject, html, text). With `links`, each job gets Save / Applied / Not interested;
+    applied jobs due a follow-up are listed after the new jobs."""
+    urls = {j.job_id: links(j.job_id) for j in jobs} if links else {}
+    subject = _subject(jobs, followups, now)
     rows = "".join(_job_html(j, now, urls.get(j.job_id)) for j in jobs)
+    table = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+             f"{rows}</table>") if jobs else ""
+    lede = '<p style="font-size:13px;color:#6b7280;margin:0 0 8px">Best matches first.</p>' \
+        if jobs else ""
     html_body = (
         '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;'
         'color:#111827">'
         f'<h2 style="font-size:20px;margin:0 0 4px">{html.escape(subject)}</h2>'
-        '<p style="font-size:13px;color:#6b7280;margin:0 0 8px">Best matches first.</p>'
-        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
+        f"{lede}{table}{_followups_html(followups)}"
         "</div>"
     )
     text_body = subject + "\n\n" + "\n\n".join(_job_text(j, now, urls.get(j.job_id))
-                                              for j in jobs)
+                                              for j in jobs) + _followups_text(followups)
     return subject, html_body, text_body
 
 
@@ -205,9 +241,11 @@ def deliver_digest(
     now: datetime,
     mark: Callable[[list[int]], None] | None,
     links: ActionLinks | None = None,
+    followups: Sequence[Followup] = (),
 ) -> DeliveryResult:
-    """Send the digest if there is anything new; mark jobs emailed only on success."""
-    if not jobs:
+    """Send the digest if there is anything new or a follow-up is due; mark jobs emailed
+    only on success."""
+    if not jobs and not followups:
         return DeliveryResult(sent=False)
     if not to:
         return DeliveryResult(False, error="no digest recipient; run "
@@ -215,13 +253,13 @@ def deliver_digest(
     provider = getattr(sender, "provider", PROVIDER)
     if not budget.try_spend(provider):
         return DeliveryResult(False, error=LIMIT_REACHED.get(provider, LIMIT_REACHED[PROVIDER]))
-    subject, html_body, text_body = build_digest(jobs, now, links)
+    subject, html_body, text_body = build_digest(jobs, now, links, followups)
     try:
         message_id = sender.send(to, subject, html_body, text_body)
     except SendError as exc:
         log.error("Digest email failed: %s", exc)
         return DeliveryResult(False, error=str(exc))
-    if mark is not None:
+    if mark is not None and jobs:
         mark([j.job_id for j in jobs])
     log.info("Digest sent with %d jobs", len(jobs))
     return DeliveryResult(True, len(jobs), message_id=message_id)

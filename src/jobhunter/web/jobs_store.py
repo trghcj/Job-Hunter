@@ -4,18 +4,21 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal, Protocol
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from jobhunter.db import Job, JobScore, JobStatus
 from jobhunter.matching.fit import LEVEL_MIN, level_of
-from jobhunter.pipeline import ist_day_start, status_join, visible_to
+from jobhunter.pipeline import APPLIED_STAGES, ist_day_start, status_join, visible_to
 from jobhunter.user_settings import get_user_setting
 
 Tab = Literal["matches", "saved", "applied"]
 TABS: tuple[str, ...] = ("matches", "saved", "applied")
-STATUSES = ("new", "saved", "applied", "hidden")
+STATUSES = ("new", "saved", "hidden", *APPLIED_STAGES)
+MAX_NOTE = 500
+EARLY_STAGES = ("new", "saved", "applied")
+LATER_STAGES = ("interviewing", "offer", "rejected")
 DEFAULT_MAX_AGE_DAYS = 14
 
 
@@ -35,6 +38,7 @@ class JobCard:
     reason: str | None = None  # why it fits
     status_at: datetime | None = None  # when the user saved / applied / hid it
     ai_fit: int | None = None  # Gemini's 1-5 rating, when it reviewed this job
+    note: str | None = None  # the user's own note (tracker)
 
 
 # Matches can show only jobs at a level or better, or only the ones Gemini reviewed.
@@ -50,19 +54,21 @@ class JobsView(Protocol):
     def counts(self, user_id: int) -> dict[str, int]: ...
     def new_today(self, user_id: int) -> int: ...
     def match_skills(self, user_id: int) -> SkillLists: ...
-    def set_status(self, user_id: int, job_id: int, status: str) -> bool: ...
+    def set_status(self, user_id: int, job_id: int, status: str,
+                   backwards: bool = True) -> bool: ...
+    def set_note(self, user_id: int, job_id: int, note: str) -> bool: ...
 
 
 def _card(job: Job, status: str | None, score: float | None, reason: str | None,
-          status_at: datetime | None, ai_fit: int | None) -> JobCard:
+          status_at: datetime | None, ai_fit: int | None, note: str | None) -> JobCard:
     level = level_of(score) if reason and score is not None else None
     return JobCard(job.id, job.title, job.company, job.location_text, job.work_mode or "unknown",
                    job.source, job.posted_at, job.url, status or "new", score, level, reason,
-                   status_at, ai_fit)
+                   status_at, ai_fit, note)
 
 
 COLUMNS = (Job, JobStatus.status, JobScore.final_score, JobScore.fit_reason,
-           JobStatus.updated_at, JobScore.llm_fit)
+           JobStatus.updated_at, JobScore.llm_fit, JobStatus.notes)
 
 
 def _tab_query(session: Session, user_id: int, tab: str, fit: str | None = None) -> Select:
@@ -72,7 +78,8 @@ def _tab_query(session: Session, user_id: int, tab: str, fit: str | None = None)
                 .join(JobStatus, status_join(user_id))
                 .outerjoin(JobScore, and_(JobScore.job_id == Job.id,
                                           JobScore.user_id == user_id))
-                .where(JobStatus.status == tab, visible_to(user_id))
+                .where(JobStatus.status.in_(APPLIED_STAGES if tab == "applied" else (tab,)),
+                       visible_to(user_id))
                 .order_by(JobStatus.updated_at.desc().nulls_last(), Job.id.desc()))
     max_age = int(get_user_setting(session, user_id, "max_age_days", DEFAULT_MAX_AGE_DAYS))
     cutoff = datetime.now(UTC) - timedelta(days=max_age)
@@ -82,7 +89,7 @@ def _tab_query(session: Session, user_id: int, tab: str, fit: str | None = None)
             .where(JobScore.passed_filters.is_(True), visible_to(user_id),
                    Job.first_seen_at >= cutoff,
                    or_(JobStatus.status.is_(None),
-                       JobStatus.status.not_in(("hidden", "applied"))))
+                       JobStatus.status.not_in(("hidden", *APPLIED_STAGES))))
             .order_by(JobScore.final_score.desc().nulls_last(),
                       Job.posted_at.desc().nulls_last(), Job.id))
     if fit == "ai":
@@ -124,14 +131,22 @@ class JobsStore:
             return session.scalar(select(func.count()).select_from(
                 today.order_by(None).subquery())) or 0
 
-    def set_status(self, user_id: int, job_id: int, status: str) -> bool:
-        """False (nothing changed) for an unknown status or a job this user cannot see."""
+    def set_status(self, user_id: int, job_id: int, status: str,
+                   backwards: bool = True) -> bool:
+        """False (nothing changed) for an unknown status or a job this user cannot see.
+        With backwards=False (email links, the extension), a job already interviewing, with
+        an offer or rejected is not set back to new / saved / applied; that counts as done."""
         if status not in STATUSES:
             return False
         with self._sessions() as session:
             visible = session.scalar(select(Job.id).where(Job.id == job_id, visible_to(user_id)))
             if visible is None:
                 return False
+            if not backwards and status in EARLY_STAGES:
+                current = session.scalar(select(JobStatus.status).where(
+                    JobStatus.user_id == user_id, JobStatus.job_id == job_id))
+                if current in LATER_STAGES:
+                    return True
             now = datetime.now(UTC)
             ins = insert(JobStatus).values(user_id=user_id, job_id=job_id, status=status,
                                            updated_at=now)
@@ -140,3 +155,15 @@ class JobsStore:
                 set_={"status": status, "updated_at": now}))
             session.commit()
             return True
+
+    def set_note(self, user_id: int, job_id: int, note: str) -> bool:
+        """The user's note on a job they track (blank clears it); False if not tracked."""
+        clean = note.strip()[:MAX_NOTE] or None
+        with self._sessions() as session:
+            result = session.execute(
+                update(JobStatus)
+                .where(JobStatus.user_id == user_id, JobStatus.job_id == job_id,
+                       JobStatus.status.in_(APPLIED_STAGES))
+                .values(notes=clean))
+            session.commit()
+            return result.rowcount == 1

@@ -28,7 +28,7 @@ from jobhunter.normalize import normalize_job
 from jobhunter.pipeline import best_result, job_skill_columns, upsert_jobs, visible_to
 from jobhunter.profile import load_profile
 from jobhunter.user_settings import get_user_setting, load_active_searches
-from jobhunter.web.jobs_store import JobCard, JobsStore
+from jobhunter.web.jobs_store import LATER_STAGES, JobCard, JobsStore
 
 SUPPORTED_HOSTS = {
     "www.linkedin.com", "www.naukri.com", "in.indeed.com", "www.indeed.com",
@@ -140,8 +140,10 @@ class DbApi:
             JobStatus.user_id == user_id, JobStatus.job_id == job_id)).first()
         listed = session.scalar(select(JobScore.passed_filters).where(
             and_(JobScore.user_id == user_id, JobScore.job_id == job_id)))
-        return Seen(status.status if status and status.status != "new" else None,
-                    bool(status and status.emailed_at), bool(listed))
+        shown = status.status if status and status.status != "new" else None
+        if shown in LATER_STAGES:  # the bubble knows saved / applied only
+            shown = "applied"
+        return Seen(shown, bool(status and status.emailed_at), bool(listed))
 
     def check(self, user_id: int, info: JobInfo) -> CheckResult:
         job = normalize_job(_raw_job(info))
@@ -182,7 +184,7 @@ class DbApi:
         with self._sessions() as session:
             upsert_jobs(session, [job], datetime.now(UTC), private_to=user_id)
             job_id = session.scalar(select(Job.id).where(Job.dedupe_key == job.dedupe_key))
-        JobsStore(self._sessions).set_status(user_id, job_id, req.status)
+        JobsStore(self._sessions).set_status(user_id, job_id, req.status, backwards=False)
         return job_id
 
     def matches(self, user_id: int, limit: int) -> list[JobCard]:

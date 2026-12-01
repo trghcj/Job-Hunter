@@ -193,3 +193,36 @@ def test_gemini_reviewed_job_is_tagged():
     assert html_body.count("Gemini 4/5") == 1 and "✦" in html_body
     assert "Strong fit · Gemini 4/5 · Fits your Python" in text
     assert "Good fit · Matches SQL" in text
+
+
+# --- follow-up reminders for applied jobs ---------------------------------------------
+
+def _followup(i=1, company="Acme <Ltd>", days=7):
+    from jobhunter.pipeline import Followup
+
+    return Followup(i, "Backend Engineer", company, days)
+
+
+def test_digest_has_follow_up_section():
+    subject, html_body, text = build_digest([digest_job(1)], NOW,
+                                            followups=[_followup(days=7), _followup(2, "Beta", 14)])
+    assert subject.startswith("JobHunter: 1 new job")
+    assert "Follow up?" in html_body and "Acme &lt;Ltd&gt;" in html_body
+    assert "applied 7 days ago" in html_body and "applied 14 days ago" in html_body
+    assert "Follow up?" in text and "Backend Engineer · Beta, applied 14 days ago" in text
+
+
+def test_follow_ups_alone_still_send():
+    sender = FakeSender()
+    marked = []
+    result = deliver_digest([], sender, ["me@example.com"], MemoryBudget(5), NOW,
+                            mark=marked.extend, followups=[_followup()])
+    assert result.sent and result.count == 0 and marked == []
+    assert sender.sent[0][1].startswith("JobHunter: follow up on 1 application")
+
+
+def test_nothing_new_and_no_follow_ups_sends_nothing():
+    sender = FakeSender()
+    result = deliver_digest([], sender, ["me@example.com"], MemoryBudget(5), NOW, mark=None,
+                            followups=[])
+    assert not result.sent and sender.sent == []

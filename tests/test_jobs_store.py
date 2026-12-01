@@ -199,3 +199,53 @@ def test_match_skills_only_current_matches(db_session):
     assert sorted(map(tuple, s.match_skills(a))) == [("Docker",), ("Python", "AWS")]
     b = user(db_session, 2, titles=("Python Developer",))
     assert s.match_skills(b) == []
+
+
+# ---- application tracker: stages after Applied, and a note per job
+
+def test_stages_stay_on_the_applied_tab(db_session):
+    a = user(db_session, 1)
+    ids = _scored(db_session, a, {"A": (0.8, "x"), "B": (0.7, "x"), "C": (0.6, "x"),
+                                  "D": (0.5, "x"), "E": (0.4, "x")})
+    s = store(db_session)
+    for company, stage in {"A": "applied", "B": "interviewing", "C": "offer",
+                           "D": "rejected"}.items():
+        assert s.set_status(a, ids[company], stage)
+    applied = {c.company: c.status for c in s.list(a, "applied")}
+    assert applied == {"A": "applied", "B": "interviewing", "C": "offer", "D": "rejected"}
+    assert [c.company for c in s.list(a, "matches")] == ["E"]
+    assert s.counts(a) == {"matches": 1, "saved": 0, "applied": 4}
+
+
+def test_note_on_a_tracked_job(db_session):
+    a = user(db_session, 1)
+    b = user(db_session, 2)
+    ids = _scored(db_session, a, {"A": (0.8, "x"), "B": (0.7, "x")})
+    s = store(db_session)
+    assert s.set_note(a, ids["A"], "HR call Friday") is False  # not tracked yet
+    s.set_status(a, ids["A"], "interviewing")
+    assert s.set_note(a, ids["A"], "  HR call Friday  ") is True
+    assert s.list(a, "applied")[0].note == "HR call Friday"
+    assert s.set_note(b, ids["A"], "mine") is False  # someone else's row is untouched
+    s.set_note(a, ids["A"], "n" * 900)
+    assert len(s.list(a, "applied")[0].note) == 500
+    s.set_note(a, ids["A"], "   ")
+    assert s.list(a, "applied")[0].note is None
+
+
+def test_email_link_and_extension_never_move_a_job_backwards(db_session):
+    from jobhunter.accounts import Access
+    from jobhunter.web.actions_store import DbActions
+
+    a = user(db_session, 1)
+    ids = _scored(db_session, a, {"A": (0.8, "x")})
+    s = store(db_session)
+    s.set_status(a, ids["A"], "interviewing")
+    assert s.set_status(a, ids["A"], "applied", backwards=False) is True
+    assert s.list(a, "applied")[0].status == "interviewing"  # kept
+    actions = DbActions(sessionmaker(bind=db_session.get_bind()), Access(owner_email=""))
+    assert actions.apply(a, ids["A"], "applied") is not None  # an old "Applied" email link
+    assert s.list(a, "applied")[0].status == "interviewing"
+    assert s.set_status(a, ids["A"], "hidden", backwards=False)  # Not interested still works
+    assert s.set_status(a, ids["A"], "applied")  # the tracker itself may move it back
+    assert s.list(a, "applied")[0].status == "applied"
